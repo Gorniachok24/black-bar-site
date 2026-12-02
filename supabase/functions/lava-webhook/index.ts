@@ -13,6 +13,16 @@ const log = (id: string, result: string) => sb.from("gumroad_log").insert({ sale
 const ok = (t = "ok") => new Response(t, { status: 200 });
 const DEFAULT_PRODUCT = "0a896d32-4ac5-4143-8b34-0baaf413378a";
 
+// Письмо организатору о спорных ситуациях (если задан секрет ADMIN_EMAIL)
+async function alertAdmin(subject: string, body: string) {
+  const to = env("ADMIN_EMAIL");
+  if (!to || !env("MAIL_WEBHOOK_URL")) return;
+  try {
+    await fetch(env("MAIL_WEBHOOK_URL"), { method: "POST", body: new URLSearchParams({ action: "send_access", secret: env("MAIL_SECRET"), to, subject: "Black Bar: " + subject,
+      body: body + "\n\nПодробности — в админке, раздел «Требует внимания»: " + env("SITE_URL") + "/admin/" }) });
+  } catch { /* письмо организатору не критично */ }
+}
+
 function label(min: number) { const s = min < 0 ? "-" : "+", a = Math.abs(min), h = Math.floor(a / 60), m = a % 60; return "GMT" + s + h + (m ? ":" + String(m).padStart(2, "0") : ""); }
 function fmt(ev: any, lang: string) {
   const d = new Date(new Date(ev.start_at).getTime() + ev.utc_offset_minutes * 60000);
@@ -123,6 +133,9 @@ Deno.serve(async (req) => {
           .eq("event_id", ev.id).in("payment_status", ["paid", "manual"]).is("access_revoked_at", null);
         const over = (count ?? 0) > ev.capacity;
         await log(contractId, `created ${how} ${ev.start_at}${over ? " overbooked" : ""}`);
+        const when = fmt(ev, "ru");
+        if (how === "unassigned_fallback") await alertAdmin("оплата без выбора даты", `${email} оплатил(а) по прямой ссылке на товар, без выбора даты.\nЗаписан(а) на ближайшую сессию: ${when}.\nЕсли человек хотел другую дату — перенесите его в админке.`);
+        if (over) await alertAdmin("мест больше, чем лимит", `На сессию ${when} оплачено больше мест, чем лимит (${ev.capacity}). Последний: ${email}.`);
       } else {
         if (p.access_revoked_at && p.payment_status === "refunded") await sb.from("participants").update({ access_revoked_at: null, payment_status: "paid" }).eq("id", p.id);
         await log(contractId, "repeat");
@@ -130,6 +143,7 @@ Deno.serve(async (req) => {
       if (p && !p.emailed_at) await deliver(p, ev);
     } catch (e) {
       await log(contractId, "error: " + String(e).slice(0, 150));
+      await alertAdmin("ошибка выдачи доступа", `Оплата ${contractId} (${email}) получена, но выдать доступ не удалось: ${String(e).slice(0, 150)}. LavaTop повторит попытку; если ошибка останется — выдайте место вручную.`);
       return new Response("retry", { status: 500 }); // LavaTop повторит отправку
     }
     return ok();
@@ -153,6 +167,7 @@ Deno.serve(async (req) => {
     if (!target) { await log(eid, `${type}_nothing_to_revoke`); return ok(); }
     await sb.from("participants").update({ access_revoked_at: new Date().toISOString(), payment_status: "refunded" }).eq("id", target.id);
     await log(eid, `${type}_revoked ${new Date(target.start).toISOString()}${list.length > 1 ? " check_manually" : ""}`);
+    if (list.length > 1) await alertAdmin("проверьте возврат", `Возврат от ${email}: у человека несколько оплаченных дат. Доступ отозван у ближайшей (${new Date(target.start).toISOString().slice(0, 16).replace("T", " ")} UTC). Проверьте, та ли это дата.`);
     return ok();
   }
 

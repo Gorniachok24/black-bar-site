@@ -406,6 +406,7 @@ Object.assign(T.ru, {
   e_soldout:'На эту дату места закончились. Выберите другую.', e_locked:'Запись на эту дату ещё не открыта.',
   e_closed:'Запись на эту дату уже закрыта.', e_pay:'Не получилось перейти к оплате. Попробуйте ещё раз через минуту.',
   e_many:'Слишком много попыток. Подождите минуту.',
+  e_rejected:'LavaTop не принимает этот email для покупки (например, если это email продавца). Укажите другой.',
   paid_t:'Оплата принята!', paid_p:'Письмо со ссылкой на игру придёт на ваш email в течение нескольких минут. Если его нет, проверьте папку «Спам».',
   pay_cancel:'Оплата не завершена. Место держится за вами 30 минут, можно попробовать снова.'
 });
@@ -419,6 +420,7 @@ Object.assign(T.en, {
   e_soldout:'This date is sold out. Please choose another.', e_locked:'Booking for this date isn’t open yet.',
   e_closed:'Booking for this date has closed.', e_pay:'Couldn’t start the payment. Please try again in a minute.',
   e_many:'Too many attempts. Please wait a minute.',
+  e_rejected:'LavaTop doesn’t accept this email for a purchase (e.g. the seller’s own email). Please use another one.',
   paid_t:'Payment received!', paid_p:'Your game link will arrive by email within a few minutes. If you can’t find it, check your spam folder.',
   pay_cancel:'Payment wasn’t completed. Your seat is held for 30 minutes, you can try again.'
 });
@@ -550,7 +552,7 @@ $('#payForm').addEventListener('submit', async (ev) => {
       location.href = j.url;
       return;
     }
-    const map = { bad_email: 'e_mail', no_consent: 'e_ok', soldout: 'e_soldout', locked: 'e_locked', closed: 'e_closed', cancelled: 'e_closed', too_many: 'e_many' };
+    const map = { bad_email: 'e_mail', no_consent: 'e_ok', soldout: 'e_soldout', locked: 'e_locked', closed: 'e_closed', cancelled: 'e_closed', too_many: 'e_many', email_rejected: 'e_rejected' };
     err.textContent = t[map[j.error] || 'e_pay'];
     if (['soldout', 'locked', 'closed', 'cancelled'].includes(j.error)) loadSessions();
   } catch (e) { err.textContent = t.e_net; }
