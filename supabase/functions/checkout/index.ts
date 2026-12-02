@@ -49,8 +49,10 @@ async function getOffer(): Promise<Offer | null> {
   return found;
 }
 
+// Решение владельца (2 дек 2026): все платят в евро; банк покупателя сам пересчитывает валюту карты
+const CURRENCY = "EUR";
 function pickCurrency(offer: Offer, lang: string) {
-  const forced = env("LAVA_CURRENCY");
+  const forced = env("LAVA_CURRENCY") || CURRENCY;
   const have = (offer.prices ?? []).map((p) => p.currency);
   if (forced && have.includes(forced)) return forced;
   const pref = lang === "ru" ? ["RUB", "EUR", "USD"] : ["EUR", "USD", "RUB"];
@@ -109,13 +111,6 @@ Deno.serve(async (req) => {
     try {
       const o = out.api_key ? await getOffer() : null;
       out.offer = o ? { id: o.id, name: o.name, prices: o.prices } : null;
-      // Разовая проверка выставления счёта (без брони места); ключ известен только разработчику
-      const u = new URL(req.url);
-      if (o && u.searchParams.get("try_invoice") === "uwBon5K2a7vewQ6d8yBLaEWo07aqsTxD") {
-        const lang = u.searchParams.get("lang") === "en" ? "en" : "ru";
-        const inv = await createInvoice("test+blackbar@example.com", o.id, pickCurrency(o, lang), lang);
-        out.try_invoice = { ok: true, has_url: !!inv.url, url_host: new URL(inv.url).host, currency: pickCurrency(o, lang) };
-      }
     } catch (e) { out.error = String((e as Error).message ?? e); }
     return json(out);
   }
