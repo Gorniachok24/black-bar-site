@@ -26,7 +26,8 @@
   .box{border:1px solid var(--line);border-radius:8px;padding:16px;background:rgba(255,255,255,.02)}
   .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-top:16px}
   .tabs button{margin:0;background:none;color:var(--dim);border:1px solid var(--line)} .tabs button.on{color:#1a0f05;background:linear-gradient(180deg,#ffe6a8,#e8941f);border-color:transparent}
-  tr.ev{cursor:pointer} tr.ev:hover td{background:rgba(224,160,47,.07)} tr.ev.sel td{background:rgba(224,160,47,.14)}
+  tr.ev{cursor:pointer} tr.ev:hover td{background:rgba(224,160,47,.1)} tr.ev.sel td{background:rgba(224,160,47,.2)} tr.ev.sel td:first-child{box-shadow:inset 3px 0 0 var(--gold-bright)}
+  .open-link{color:var(--gold-bright);white-space:nowrap;font-size:.85rem}
   .chip{display:inline-block;font-size:.75rem;padding:1px 8px;border-radius:10px;border:1px solid var(--line);color:var(--dim);white-space:nowrap}
   .chip.open{color:var(--ok);border-color:rgba(155,227,168,.4)} .chip.cancelled,.chip.full{color:var(--bad);border-color:rgba(255,157,138,.4)} .chip.locked{opacity:.8}
   .hint{font-size:.85rem;color:var(--dim);margin:6px 0 0}
@@ -54,7 +55,7 @@
   <section data-pane="sessions">
     <h2>Сессии <small>ближайшие и за последние 2 недели · время по поясу игры</small></h2>
     <div class="box" style="overflow:auto">
-      <table><thead><tr><th>Дата</th><th>Статус</th><th>Оплачено / мест</th><th>Вручную</th><th>Бронь</th></tr></thead><tbody id="evrows"></tbody></table>
+      <table><thead><tr><th>Дата</th><th>Статус</th><th>Оплачено / мест</th><th>Вручную</th><th>Бронь</th><th></th></tr></thead><tbody id="evrows"></tbody></table>
       <button class="s" id="newEv">+ Добавить разовую сессию</button>
     </div>
 
@@ -190,9 +191,9 @@ function renderEvents() {
     const tr = document.createElement('tr'); tr.className = 'ev' + (CUR && CUR.id === e.id ? ' sel' : ''); tr.dataset.id = e.id;
     const [k, t] = state(e), c = e.counts;
     const chip = document.createElement('td'); const sp = document.createElement('span'); sp.className = 'chip ' + k; sp.textContent = t; chip.appendChild(sp);
-    tr.append(td(evLabel(e)), chip, td(c.paid + c.manual + ' / ' + e.capacity), td(String(c.manual || '')), td(c.held ? c.held + ' (30 мин)' : ''));
+    tr.append(td(evLabel(e)), chip, td(c.paid + c.manual + ' / ' + e.capacity), td(String(c.manual || '')), td(c.held ? c.held + ' (30 мин)' : ''), td('Открыть ›', 'open-link'));
     if (k === 'past' || k === 'cancelled') tr.classList.add('rev');
-    tr.onclick = () => openEvent(e.id);
+    tr.onclick = () => openEvent(e.id, true);
     tb.appendChild(tr);
   }
 }
@@ -216,14 +217,16 @@ function renderProblems() {
 }
 
 // ---------- одна сессия ----------
-async function openEvent(id) {
+async function openEvent(id, scroll) {
+  document.querySelectorAll('tr.ev').forEach((r) => r.classList.toggle('sel', r.dataset.id === id));
   const x = await api('event', { id });
-  if (!x.j.ok) return;
+  if (!x.j.ok) { alert('Не удалось открыть сессию. Обновите страницу и попробуйте ещё раз.'); return; }
   CUR = x.j.event; PARTS = x.j.participants;
   document.querySelectorAll('tr.ev').forEach((r) => r.classList.toggle('sel', r.dataset.id === id));
   $('#evPane').hidden = false; $('#partPane').hidden = false;
   $('#evTitle').textContent = 'Сессия: ' + evLabel(CUR);
   fillEvent(CUR); rows(PARTS); msg($('#smsg'), true, '');
+  if (scroll) $('#evTitle').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 function fillEvent(ev) {
   $('#title').value = ev.title; $('#desc').value = ev.description; $('#desc_en').value = ev.description_en;
@@ -303,7 +306,8 @@ $('#newEv').onclick = () => {
   $('#date').value = ''; $('#time').value = (s.local_time || '19:00').slice(0, 5); $('#off').value = String(s.utc_offset_minutes ?? 120);
   $('#dur').value = s.duration_minutes ?? 120; $('#acc').value = s.door_minutes ?? 15; $('#cap').value = s.capacity ?? 20; $('#close').value = s.sales_close_minutes ?? 60;
   $('#status').value = 'scheduled'; $('#url').value = s.meeting_url || ''; $('#opens').value = 'сразу после создания';
-  $('#cancelHint').hidden = true; $('#evBox').classList.remove('warn'); msg($('#smsg'), true, ''); $('#date').focus();
+  $('#cancelHint').hidden = true; $('#evBox').classList.remove('warn'); msg($('#smsg'), true, '');
+  $('#evTitle').scrollIntoView({ behavior: 'smooth', block: 'start' }); $('#date').focus({ preventScroll: true });
 };
 $('#issue').onclick = async () => {
   const email = $('#iemail').value.trim(); if (!email || !CUR) return;
