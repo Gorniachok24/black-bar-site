@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>BLACK BAR</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,500&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#0b0604;--gold:#e0a02f;--gold-bright:#ffcf6e;--ember:#e8741a;--cream:#f6e6c8;--cream-dim:#d6bf94;--line:rgba(224,160,47,.32);--galaxy:#8b7bff;
+    --gold-grad:linear-gradient(180deg,#ffe6a8 0%,#f5b03c 55%,#d2691a 100%);}
+  *{box-sizing:border-box}
+  html{background:var(--bg)}
+  body{margin:0;color:var(--cream);font:20px/1.6 'Cormorant Garamond',Georgia,serif;-webkit-font-smoothing:antialiased;min-height:100vh;
+    background:radial-gradient(ellipse 800px 500px at 50% 0%,rgba(232,116,26,.18),transparent 60%),radial-gradient(ellipse 600px 500px at 0% 60%,rgba(139,123,255,.08),transparent 65%),var(--bg);
+    padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+  .lang{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));right:14px;z-index:5;display:flex;background:rgba(11,6,4,.75);backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:100px;padding:3px}
+  .lang button{font:700 .72rem 'Cinzel';letter-spacing:.08em;color:var(--cream-dim);background:none;border:0;padding:7px 13px;border-radius:100px;cursor:pointer}
+  .lang button.on{background:var(--gold-grad);color:#1a0f05}
+  .top{text-align:center;padding:54px 24px 0}
+  .top img{width:150px;height:150px;border-radius:50%;object-fit:cover;object-position:50% 20%;margin:0 auto;border:2px solid var(--line);box-shadow:0 0 40px rgba(232,116,26,.35)}
+  main{max-width:640px;margin:0 auto;padding:10px 22px 60px}
+  h1,h2{font-family:'Cinzel',serif;margin:0;letter-spacing:.02em}
+  h1{font-size:2rem;text-align:center;margin-top:22px;background:var(--gold-grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .sub{text-align:center;color:var(--cream-dim);font-size:1.2rem;margin:8px 0 0}
+  .card{border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.025);padding:24px 22px;margin-top:22px;text-align:center}
+  .card h2{font-size:1.05rem;color:var(--gold);letter-spacing:.1em;text-transform:uppercase;margin-bottom:14px}
+  .etitle{font:700 1.5rem 'Cinzel';color:var(--gold-bright);margin-bottom:6px}
+  .when{font-size:1.3rem}
+  .local{color:var(--cream-dim);font-size:1rem;margin-top:2px}
+  .fmt{color:var(--cream-dim);margin:14px 0 0;font-size:1.02rem}
+  .cd{display:flex;justify-content:center;gap:10px}
+  .cd div{min-width:68px;padding:12px 4px;border:1px solid var(--line);border-radius:8px;background:rgba(0,0,0,.3)}
+  .cd b{display:block;font:700 1.9rem 'Cinzel';color:var(--gold-bright)}
+  .cd span{font:.68rem 'Cinzel';letter-spacing:.1em;color:var(--cream-dim);text-transform:uppercase}
+  .btn{display:inline-block;width:100%;max-width:360px;cursor:pointer;border:0;background:var(--gold-grad);color:#1a0f05;font:700 1rem 'Cinzel';letter-spacing:.04em;padding:17px 24px;border-radius:4px;box-shadow:0 8px 28px rgba(232,116,26,.35)}
+  .btn[disabled]{background:#2a1d12;color:#7d6a4d;box-shadow:none;cursor:not-allowed}
+  .btn.ghost{background:none;color:var(--gold-bright);border:1px solid var(--line);box-shadow:none;width:auto;max-width:none;padding:13px 20px;font-size:.86rem;margin:5px}
+  .btn.ghost:hover{border-color:var(--galaxy)}
+  .note{color:var(--cream-dim);font-size:1rem;margin:12px 0 0}
+  .go{color:#9be3a8;font:700 1.1rem 'Cinzel';margin-bottom:14px}
+  .banner{margin-top:20px;padding:12px 16px;border:1px solid rgba(139,123,255,.55);background:rgba(139,123,255,.12);border-radius:8px;text-align:center;color:#e6dcff}
+  .err{color:#ff9d8a;margin-top:10px;min-height:1.3em}
+  .center{text-align:center;padding:60px 6px}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="lang"><button data-l="ru">RU</button><button data-l="en">EN</button></div>
+<div class="top"><img src="/hero.jpg" alt="Black Bar"></div>
+<main>
+  <div id="loading" class="center" data-i="loading"></div>
+
+  <div id="bad" class="center" hidden><h1 data-i="bad_t"></h1><p class="sub" data-i="bad_p"></p></div>
+
+  <div id="ok" hidden>
+    <h1 id="h1"></h1>
+    <p class="sub" id="sub"></p>
+    <div class="banner" id="resch" hidden data-i="resched"></div>
+
+    <div class="card">
+      <div class="etitle" id="etitle"></div>
+      <div class="when" id="when"></div>
+      <div class="local" id="local"></div>
+      <p class="fmt" id="fmt"></p>
+      <p class="fmt" id="desc"></p>
+    </div>
+
+    <div class="card" id="cdcard">
+      <h2 data-i="cd_t"></h2>
+      <div class="cd"><div><b id="d">0</b><span data-i="u_d"></span></div><div><b id="h">0</b><span data-i="u_h"></span></div><div><b id="m">0</b><span data-i="u_m"></span></div><div><b id="s">0</b><span data-i="u_s"></span></div></div>
+    </div>
+
+    <div class="card" id="joincard">
+      <div class="go" id="go" hidden data-i="can_join"></div>
+      <button class="btn" id="join" disabled data-i="join"></button>
+      <p class="note" id="jnote"></p>
+      <p class="err" id="jerr" role="alert"></p>
+    </div>
+
+    <div class="card" id="calcard">
+      <h2 data-i="cal_t"></h2>
+      <p class="note" style="margin-top:0" data-i="cal_p"></p>
+      <div style="margin-top:12px"><button class="btn ghost" id="gcal">Google Calendar</button><button class="btn ghost" id="ics" data-i="ics"></button></div>
+      <p class="note" data-i="cal_g"></p>
+    </div>
+  </div>
+</main>
+
+<script>
+/* ВСТАВЬТЕ адрес проекта Supabase, например https://abcdefgh.supabase.co */
+const SUPABASE_URL = 'https://tyrlwrduhqbxhmiexokd.supabase.co';
+const API = SUPABASE_URL + '/functions/v1/game';
+
+const T={
+ru:{loading:'Загружаем…',bad_t:'Ссылка недействительна',bad_p:'Проверьте письмо с подтверждением покупки или свяжитесь с организатором.',
+ h1:'Вы в игре!',sub:'Ваше место забронировано. До встречи на игре!',h1_end:'Спасибо за участие',sub_end:'Игра завершена. Надеемся увидеть вас снова.',h1_x:'Игра отменена',sub_x:'К сожалению, мероприятие отменено. Организатор свяжется с вами.',
+ resched:'Время игры изменилось. Ниже указаны актуальные дата и время.',cd_t:'До открытия доступа осталось',u_d:'дн',u_h:'ч',u_m:'мин',u_s:'сек',
+ join:'Подключиться к игре',can_join:'Можно подключаться!',jn_wait:'Подключение станет доступно {t}',jn_end:'Игра завершена',jn_x:'Мероприятие отменено',
+ cal_t:'Не пропустите игру!',cal_p:'Добавьте мероприятие в календарь, чтобы получить напоминание.',ics:'Apple Calendar / Outlook (.ics)',
+ cal_g:'В Google Calendar напоминание за день нужно включить вручную: откройте событие и выберите «Уведомления» → «За 1 день». В файле .ics напоминание за 24 часа уже включено.',
+ e_not_yet:'Подключение ещё не открыто. Обновляем время…',e_net:'Не получилось подключиться. Попробуйте ещё раз.',e_no_url:'Ссылка на игру пока не добавлена. Напишите организатору.',
+ local:'В вашем времени: ',fmt:'Формат: онлайн',cal_title:'Игра Black Bar',cal_det:'Ваша личная страница игры: '},
+en:{loading:'Loading…',bad_t:'This link is not valid',bad_p:'Check the confirmation email you received after purchase, or contact the organizer.',
+ h1:'You’re in the game!',sub:'Your seat is booked. See you at the game!',h1_end:'Thank you for playing',sub_end:'The game is over. We hope to see you again.',h1_x:'The game is cancelled',sub_x:'Unfortunately the event has been cancelled. The organizer will contact you.',
+ resched:'The game time has changed. The current date and time are shown below.',cd_t:'Time until access opens',u_d:'days',u_h:'hrs',u_m:'min',u_s:'sec',
+ join:'Join the game',can_join:'You can join now!',jn_wait:'Joining opens {t}',jn_end:'The game is over',jn_x:'The event is cancelled',
+ cal_t:'Don’t miss the game!',cal_p:'Add the event to your calendar to get a reminder.',ics:'Apple Calendar / Outlook (.ics)',
+ cal_g:'In Google Calendar, turn on the one-day reminder manually: open the event and choose “Notifications” → “1 day before”. The .ics file already includes a 24-hour reminder.',
+ e_not_yet:'Joining is not open yet. Syncing the time…',e_net:'Could not connect. Please try again.',e_no_url:'The game link has not been added yet. Please contact the organizer.',
+ local:'Your time: ',fmt:'Format: online',cal_title:'Black Bar game',cal_det:'Your personal game page: '}
+};
+const $=s=>document.querySelector(s);
+const token=new URLSearchParams(location.search).get('token')||'';
+let L='ru',data=null,skew=0,timer=null,confirming=false;
+try{const s=localStorage.getItem('bb_lang'); if(s) L=s; else L=(navigator.language||'').toLowerCase().startsWith('ru')?'ru':'en';}catch(e){L=(navigator.language||'').toLowerCase().startsWith('ru')?'ru':'en';}
+
+const loc=()=>L==='ru'?'ru-RU':'en-GB';
+const label=m=>{const a=Math.abs(m),h=Math.floor(a/60),mm=a%60;return 'GMT'+(m<0?'-':'+')+h+(mm?':'+String(mm).padStart(2,'0'):'');};
+function orgTime(ev,withYear){const d=new Date(new Date(ev.start_at).getTime()+ev.utc_offset_minutes*60000);
+  return new Intl.DateTimeFormat(loc(),{timeZone:'UTC',weekday:'long',day:'numeric',month:'long',year:withYear?'numeric':undefined,hour:'2-digit',minute:'2-digit',hour12:false}).format(d)+' ('+label(ev.utc_offset_minutes)+')';}
+function myTime(iso){return new Intl.DateTimeFormat(loc(),{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit',timeZoneName:'short',hour12:false}).format(new Date(iso));}
+const now=()=>Date.now()+skew;
+
+function render(){
+  const t=T[L]; document.documentElement.lang=L;
+  document.querySelectorAll('[data-i]').forEach(e=>e.textContent=t[e.dataset.i]);
+  document.querySelectorAll('.lang button').forEach(b=>b.classList.toggle('on',b.dataset.l===L));
+  if(!data||!data.ok) return;
+  const ev=data.event, st=data.state;
+  $('#h1').textContent=st==='ended'?t.h1_end:st==='cancelled'?t.h1_x:t.h1;
+  $('#sub').textContent=st==='ended'?t.sub_end:st==='cancelled'?t.sub_x:t.sub;
+  $('#resch').hidden=ev.status!=='rescheduled'||st==='ended'||st==='cancelled';
+  $('#etitle').textContent=ev.title;
+  $('#when').textContent=orgTime(ev,true);
+  const same=-new Date(ev.start_at).getTimezoneOffset()===ev.utc_offset_minutes;
+  $('#local').textContent=same?'':t.local+myTime(ev.start_at);
+  $('#fmt').textContent=t.fmt;
+  $('#desc').textContent=(L==='en'&&ev.description_en)?ev.description_en:ev.description;
+  $('#cdcard').hidden=st!=='waiting';
+  $('#go').hidden=st!=='open';
+  $('#calcard').hidden=st==='ended'||st==='cancelled';
+  const j=$('#join'); j.disabled=st!=='open';
+  $('#jnote').textContent=st==='waiting'?t.jn_wait.replace('{t}',myTime(ev.access_opens_at)):st==='ended'?t.jn_end:st==='cancelled'?t.jn_x:'';
+  tick();
+}
+function tick(){
+  if(!data||!data.ok||data.state!=='waiting') return;
+  let ms=Math.max(0,new Date(data.event.access_opens_at).getTime()-now());
+  const s=Math.floor(ms/1000);
+  $('#d').textContent=Math.floor(s/86400); $('#h').textContent=Math.floor(s%86400/3600);
+  $('#m').textContent=Math.floor(s%3600/60); $('#s').textContent=s%60;
+  if(ms<=0&&!confirming){confirming=true;load(true).finally(()=>{confirming=false;});}
+}
+async function call(action){
+  const r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,token})});
+  return {status:r.status,json:await r.json().catch(()=>({}))};
+}
+async function load(quiet){
+  try{
+    const {status,json}=await call('status');
+    if(status===404||!json.ok){ if(!quiet||status===404){data=null;$('#loading').hidden=true;$('#ok').hidden=true;$('#bad').hidden=false;render();} return; }
+    data=json; skew=Date.parse(json.now)-Date.now();
+    $('#loading').hidden=true;$('#bad').hidden=true;$('#ok').hidden=false; render();
+  }catch(e){ if(!quiet){$('#loading').textContent=T[L].e_net;} }
+}
+$('#join').onclick=async()=>{
+  const b=$('#join'),t=T[L]; b.disabled=true; $('#jerr').textContent='';
+  try{
+    const {status,json}=await call('join');
+    if(json.ok&&json.url){location.href=json.url;return;}
+    $('#jerr').textContent=json.error==='not_yet'?t.e_not_yet:json.error==='no_url'?t.e_no_url:t.e_net;
+    await load(true);
+  }catch(e){$('#jerr').textContent=t.e_net;}
+  b.disabled=!(data&&data.state==='open');
+};
+
+/* календарь */
+const z=n=>String(n).padStart(2,'0');
+const utc=ms=>{const d=new Date(ms);return d.getUTCFullYear()+z(d.getUTCMonth()+1)+z(d.getUTCDate())+'T'+z(d.getUTCHours())+z(d.getUTCMinutes())+z(d.getUTCSeconds())+'Z';};
+function calInfo(){const ev=data.event;return{s:utc(new Date(ev.start_at).getTime()),e:utc(new Date(ev.end_at).getTime()),title:ev.title+' — '+T[L].cal_title.replace('Black Bar','').trim(),det:T[L].cal_det+location.href};}
+$('#gcal').onclick=()=>{if(!data)return;const c=calInfo();
+  window.open('https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(data.event.title)+'&dates='+c.s+'/'+c.e+'&details='+encodeURIComponent(c.det)+'&location='+encodeURIComponent('Online'),'_blank','noopener');};
+$('#ics').onclick=()=>{if(!data)return;const c=calInfo(),esc=s=>String(s).replace(/\\/g,'\\\\').replace(/\n/g,'\\n').replace(/,/g,'\\,').replace(/;/g,'\\;');
+  const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Black Bar//Game//EN','CALSCALE:GREGORIAN','BEGIN:VEVENT',
+   'UID:'+utc(Date.parse(data.event.start_at))+'-blackbar@game','DTSTAMP:'+utc(Date.now()),'DTSTART:'+c.s,'DTEND:'+c.e,
+   'SUMMARY:'+esc(data.event.title),'DESCRIPTION:'+esc(c.det),'LOCATION:Online',
+   'BEGIN:VALARM','TRIGGER:-P1D','ACTION:DISPLAY','DESCRIPTION:'+esc(data.event.title),'END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar;charset=utf-8'}));a.download='black-bar.ics';document.body.appendChild(a);a.click();a.remove();};
+
+document.querySelectorAll('.lang button').forEach(b=>b.onclick=()=>{L=b.dataset.l;try{localStorage.setItem('bb_lang',L);}catch(e){}render();});
+render();
+if(!token){$('#loading').hidden=true;$('#bad').hidden=false;}
+else{load(false);setInterval(tick,1000);setInterval(()=>load(true),60000);}
+</script>
+</body>
+</html>
