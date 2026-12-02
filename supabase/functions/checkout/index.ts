@@ -12,6 +12,16 @@ const log = (id: string, result: string) => sb.from("gumroad_log").insert({ sale
 const LAVA = "https://gate.lava.top";
 const DEFAULT_PRODUCT = "0a896d32-4ac5-4143-8b34-0baaf413378a";
 const HOLD_MINUTES = 30;
+
+// Письмо организатору о спорных ситуациях (если задан секрет ADMIN_EMAIL)
+async function alertAdmin(subject: string, body: string) {
+  const to = env("ADMIN_EMAIL");
+  if (!to || !env("MAIL_WEBHOOK_URL")) return;
+  try {
+    await fetch(env("MAIL_WEBHOOK_URL"), { method: "POST", body: new URLSearchParams({ action: "send_access", secret: env("MAIL_SECRET"), to, subject: "Black Bar: " + subject,
+      body: body + "\n\nПодробности — в админке, раздел «Требует внимания»: " + env("SITE_URL") + "/admin/" }) });
+  } catch { /* письмо организатору не критично */ }
+}
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const EMAIL = /^[^@\s]{1,64}@[^@\s]{1,190}\.[^@\s]{2,24}$/;
 
@@ -153,7 +163,14 @@ Deno.serve(async (req) => {
     return json({ ok: true, url: inv.url });
   } catch (e) {
     await sb.from("checkouts").update({ status: "failed" }).eq("id", co.id);
-    await log("checkout:" + co.id, "checkout_error " + String((e as Error).message ?? e));
+    const msg = String((e as Error).message ?? e);
+    // LavaTop не принимает некоторые email (например, email самого продавца) — это ошибка покупателя, не сбой
+    if (/Incorrect email/i.test(msg)) {
+      await log("checkout:" + co.id, "checkout_email_rejected");
+      return json({ ok: false, error: "email_rejected" }, 400);
+    }
+    await log("checkout:" + co.id, "checkout_error " + msg);
+    await alertAdmin("сбой оплаты на сайте", `Посетитель (${email}) не смог перейти к оплате: ${msg.slice(0, 200)}`);
     return json({ ok: false, error: "payment_unavailable" }, 502);
   }
 });

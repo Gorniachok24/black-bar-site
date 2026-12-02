@@ -7,101 +7,324 @@
 <meta name="referrer" content="no-referrer">
 <title>Black Bar — админка</title>
 <style>
-  :root{--bg:#0b0604;--gold:#e0a02f;--gold-bright:#ffcf6e;--cream:#f6e6c8;--dim:#d6bf94;--line:rgba(224,160,47,.32)}
+  :root{--bg:#0b0604;--gold:#e0a02f;--gold-bright:#ffcf6e;--cream:#f6e6c8;--dim:#d6bf94;--line:rgba(224,160,47,.32);--ok:#9be3a8;--bad:#ff9d8a}
   *{box-sizing:border-box}
   body{margin:0;background:var(--bg);color:var(--cream);font:17px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;padding:20px}
-  .wrap{max-width:820px;margin:0 auto}
-  h1{font-size:1.4rem;color:var(--gold-bright)} h2{font-size:1.05rem;color:var(--gold);margin:28px 0 10px}
+  .wrap{max-width:900px;margin:0 auto}
+  h1{font-size:1.4rem;color:var(--gold-bright);margin:0 0 4px} h2{font-size:1.05rem;color:var(--gold);margin:30px 0 10px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+  h2 small{color:var(--dim);font-weight:400;font-size:.85rem}
   label{display:block;font-size:.8rem;color:var(--dim);margin:12px 0 4px}
   input,select,textarea{width:100%;background:#1a100a;border:1px solid var(--line);border-radius:6px;color:var(--cream);padding:10px;font:inherit}
+  input[type=checkbox]{width:auto;margin-right:8px}
   textarea{min-height:80px}
-  .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+  .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
   button{background:linear-gradient(180deg,#ffe6a8,#e8941f);color:#1a0f05;border:0;border-radius:6px;padding:11px 18px;font:600 .95rem system-ui;cursor:pointer;margin-top:14px}
-  button.s{background:none;color:var(--gold-bright);border:1px solid var(--line);padding:6px 10px;margin:0 4px 0 0;font-size:.8rem}
-  .msg{margin-top:10px;min-height:1.4em;color:#9be3a8;word-break:break-all} .msg.e{color:#ff9d8a}
-  table{width:100%;border-collapse:collapse;font-size:.9rem} td,th{border-bottom:1px solid var(--line);padding:8px 4px;text-align:left;vertical-align:top}
+  button.s{background:none;color:var(--gold-bright);border:1px solid var(--line);padding:6px 10px;margin:0 4px 4px 0;font-size:.8rem}
+  .msg{margin-top:10px;min-height:1.4em;color:var(--ok);word-break:break-all} .msg.e{color:var(--bad)}
+  table{width:100%;border-collapse:collapse;font-size:.9rem} td,th{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left;vertical-align:top}
   th{color:var(--dim);font-weight:500} .rev{opacity:.5} [hidden]{display:none!important}
   .box{border:1px solid var(--line);border-radius:8px;padding:16px;background:rgba(255,255,255,.02)}
+  .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-top:16px}
+  .tabs button{margin:0;background:none;color:var(--dim);border:1px solid var(--line)} .tabs button.on{color:#1a0f05;background:linear-gradient(180deg,#ffe6a8,#e8941f);border-color:transparent}
+  tr.ev{cursor:pointer} tr.ev:hover td{background:rgba(224,160,47,.07)} tr.ev.sel td{background:rgba(224,160,47,.14)}
+  .chip{display:inline-block;font-size:.75rem;padding:1px 8px;border-radius:10px;border:1px solid var(--line);color:var(--dim);white-space:nowrap}
+  .chip.open{color:var(--ok);border-color:rgba(155,227,168,.4)} .chip.cancelled,.chip.full{color:var(--bad);border-color:rgba(255,157,138,.4)} .chip.locked{opacity:.8}
+  .hint{font-size:.85rem;color:var(--dim);margin:6px 0 0}
+  .warn{border-color:rgba(255,157,138,.5)}
+  .problem td:first-child{white-space:nowrap}
+  .muted{color:var(--dim)}
 </style>
 </head>
 <body><div class="wrap">
 <h1>Black Bar — админка</h1>
 
-<div id="login" class="box">
+<div id="login" class="box" style="margin-top:16px">
   <label>Пароль администратора</label><input id="pw" type="password" autocomplete="current-password">
   <button id="enter">Войти</button><div class="msg e" id="lmsg"></div>
 </div>
 
 <div id="app" hidden>
-  <h2>Мероприятие</h2>
-  <div class="box">
-    <label>Название</label><input id="title">
-    <label>Описание и подготовка (русский)</label><textarea id="desc"></textarea>
-    <label>Описание и подготовка (английский)</label><textarea id="desc_en"></textarea>
-    <div class="row">
-      <div><label>Дата начала</label><input id="date" type="date"></div>
-      <div><label>Время начала</label><input id="time" type="time"></div>
-      <div><label>Часовой пояс</label><select id="off"></select></div>
-    </div>
-    <div class="row">
-      <div><label>Длительность, минут</label><input id="dur" type="number" min="15" value="120"></div>
-      <div><label>Открыть доступ за, минут до начала</label><input id="acc" type="number" min="0" value="15"></div>
-      <div><label>Статус</label><select id="status"><option value="scheduled">Запланировано</option><option value="rescheduled">Перенесено</option><option value="cancelled">Отменено</option></select></div>
-    </div>
-    <label>Ссылка на игровую комнату (скрыта до открытия доступа)</label><input id="url" placeholder="https://…">
-    <label>Товар в LavaTop: ID товара или его точное название (как в LavaTop)</label><input id="prod" placeholder="ID или название; несколько значений через точку с запятой">
-    <button id="save">Сохранить</button><div class="msg" id="smsg"></div>
+  <div class="tabs">
+    <button data-tab="sessions" class="on">Сессии</button>
+    <button data-tab="problems">Требует внимания <span id="pcount"></span></button>
+    <button data-tab="settings">Настройки расписания</button>
   </div>
 
-  <h2>Выдать место вручную (бесплатно)</h2>
-  <div class="box">
-    <label>Email участника</label><input id="iemail" type="email">
-    <button id="issue">Выдать и отправить письмо</button><div class="msg" id="imsg"></div>
-  </div>
+  <!-- ===== Сессии ===== -->
+  <section data-pane="sessions">
+    <h2>Сессии <small>ближайшие и за последние 2 недели · время по поясу игры</small></h2>
+    <div class="box" style="overflow:auto">
+      <table><thead><tr><th>Дата</th><th>Статус</th><th>Оплачено / мест</th><th>Вручную</th><th>Бронь</th></tr></thead><tbody id="evrows"></tbody></table>
+      <button class="s" id="newEv">+ Добавить разовую сессию</button>
+    </div>
 
-  <h2>Участники <span id="cnt" style="color:var(--dim)"></span></h2>
-  <div class="box" style="overflow:auto"><table><thead><tr><th>Email</th><th>Статус</th><th>Дата</th><th></th></tr></thead><tbody id="rows"></tbody></table><div class="msg" id="pmsg"></div></div>
+    <div id="evPane" hidden>
+      <h2 id="evTitle"></h2>
+      <div class="box" id="evBox">
+        <label>Название</label><input id="title">
+        <label>Описание и подготовка (русский)</label><textarea id="desc"></textarea>
+        <label>Описание и подготовка (английский)</label><textarea id="desc_en"></textarea>
+        <div class="row">
+          <div><label>Дата начала</label><input id="date" type="date"></div>
+          <div><label>Время начала</label><input id="time" type="time"></div>
+          <div><label>Часовой пояс</label><select id="off"></select></div>
+        </div>
+        <div class="row">
+          <div><label>Длительность, минут</label><input id="dur" type="number" min="15"></div>
+          <div><label>Вход открыть за, минут</label><input id="acc" type="number" min="0"></div>
+          <div><label>Мест</label><input id="cap" type="number" min="1"></div>
+          <div><label>Продажи закрыть за, минут</label><input id="close" type="number" min="0"></div>
+        </div>
+        <div class="row">
+          <div><label>Статус</label><select id="status"><option value="scheduled">Запланировано</option><option value="rescheduled">Перенесено</option><option value="cancelled">Отменено</option></select></div>
+          <div><label>Запись открылась / откроется</label><input id="opens" disabled></div>
+        </div>
+        <label>Ссылка на игровую комнату Zoom (участники видят её только после открытия входа)</label><input id="url" placeholder="https://…">
+        <p class="hint" id="cancelHint" hidden>Отменённая сессия пропадает с сайта. Участникам письмо автоматически не уходит — их адреса ниже, напишите им о возврате или переносе.</p>
+        <button id="save">Сохранить</button><div class="msg" id="smsg"></div>
+      </div>
+
+      <div id="partPane">
+        <h2>Участники <small id="cnt"></small></h2>
+        <div class="box" style="overflow:auto">
+          <table><thead><tr><th>Email</th><th>Статус</th><th>Записан(а)</th><th></th></tr></thead><tbody id="rows"></tbody></table>
+          <div class="msg" id="pmsg"></div>
+          <button class="s" id="copyEmails">Скопировать email участников</button>
+        </div>
+        <h2>Выдать место вручную (бесплатно)</h2>
+        <div class="box">
+          <label>Email участника</label><input id="iemail" type="email">
+          <button id="issue">Выдать и отправить письмо</button><div class="msg" id="imsg"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Проблемы ===== -->
+  <section data-pane="problems" hidden>
+    <h2>Требует внимания <small>за 30 дней</small></h2>
+    <div class="box" style="overflow:auto">
+      <table><thead><tr><th>Когда</th><th>Что случилось</th><th>Email</th><th>Сессия</th></tr></thead><tbody id="probrows"></tbody></table>
+      <p class="hint">Оплата без выбора даты — человек купил по старой прямой ссылке, его записали на ближайшую сессию; при необходимости перенесите его. Сбой оплаты — посетитель не смог перейти к оплате.</p>
+    </div>
+  </section>
+
+  <!-- ===== Настройки ===== -->
+  <section data-pane="settings" hidden>
+    <h2>Настройки расписания <small>по ним каждую ночь создаются новые сессии</small></h2>
+    <div class="box">
+      <div class="row">
+        <div><label>День недели</label><select id="s_wd"><option value="1">Понедельник</option><option value="2">Вторник</option><option value="3">Среда</option><option value="4">Четверг</option><option value="5">Пятница</option><option value="6">Суббота</option><option value="0">Воскресенье</option></select></div>
+        <div><label>Время начала</label><input id="s_time" type="time"></div>
+        <div><label>Часовой пояс</label><select id="s_off"></select></div>
+      </div>
+      <div class="row">
+        <div><label>Длительность, минут</label><input id="s_dur" type="number" min="15"></div>
+        <div><label>Вход открыть за, минут</label><input id="s_door" type="number" min="0"></div>
+        <div><label>Мест</label><input id="s_cap" type="number" min="1"></div>
+        <div><label>Продажи закрыть за, минут</label><input id="s_close" type="number" min="0"></div>
+        <div><label>Запись открывается (число пред. месяца)</label><input id="s_day" type="number" min="1" max="28"></div>
+      </div>
+      <label>Название</label><input id="s_title">
+      <label>Описание и подготовка (русский)</label><textarea id="s_desc"></textarea>
+      <label>Описание и подготовка (английский)</label><textarea id="s_desc_en"></textarea>
+      <label>Ссылка на игровую комнату Zoom по умолчанию</label><input id="s_url" placeholder="https://…">
+      <label style="display:flex;align-items:center;color:var(--cream);font-size:.9rem"><input type="checkbox" id="s_apply">Применить название, описания и ссылку Zoom ко всем будущим сессиям</label>
+      <p class="hint">Изменение дня, времени, мест и окна записи действует на сессии, которые создадутся дальше. Уже созданные сессии меняйте на вкладке «Сессии».</p>
+      <button id="s_save">Сохранить настройки</button><div class="msg" id="s_msg"></div>
+    </div>
+  </section>
 </div>
 </div>
 
 <script>
-/* ВСТАВЬТЕ адрес проекта Supabase, например https://abcdefgh.supabase.co */
-const SUPABASE_URL='https://tyrlwrduhqbxhmiexokd.supabase.co';
-const API=SUPABASE_URL+'/functions/v1/admin';
-const $=s=>document.querySelector(s); let PW='';
-for(let m=-12*60;m<=14*60;m+=30){const a=Math.abs(m),h=Math.floor(a/60),mm=a%60;const o=document.createElement('option');o.value=m;o.textContent='GMT'+(m<0?'-':'+')+h+(mm?':'+String(mm).padStart(2,'0'):'');$('#off').appendChild(o);}
-const api=async(action,extra={})=>{const r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:PW,action,...extra})});return {s:r.status,j:await r.json().catch(()=>({}))};};
-const stText={paid:'оплачено',manual:'вручную',refunded:'возврат'};
+const API = 'https://tyrlwrduhqbxhmiexokd.supabase.co/functions/v1/admin';
+const $ = (s) => document.querySelector(s);
+let PW = '', DATA = null, CUR = null, PARTS = [];
 
-function fill(ev){
-  $('#title').value=ev.title;$('#desc').value=ev.description;$('#desc_en').value=ev.description_en;
-  const st=new Date(ev.start_at).getTime(), shifted=new Date(st+ev.utc_offset_minutes*60000).toISOString();
-  $('#date').value=shifted.slice(0,10);$('#time').value=shifted.slice(11,16);$('#off').value=String(ev.utc_offset_minutes);
-  $('#dur').value=Math.round((new Date(ev.end_at)-st)/60000);$('#acc').value=Math.round((st-new Date(ev.access_opens_at))/60000);
-  $('#status').value=ev.status;$('#url').value=ev.meeting_url;$('#prod').value=ev.gumroad_product;
+const gmt = (m) => { const a = Math.abs(m), h = Math.floor(a / 60), mm = a % 60; return 'GMT' + (m < 0 ? '-' : '+') + h + (mm ? ':' + String(mm).padStart(2, '0') : ''); };
+for (const id of ['#off', '#s_off']) for (let m = -12 * 60; m <= 14 * 60; m += 30) { const o = document.createElement('option'); o.value = m; o.textContent = gmt(m); $(id).appendChild(o); }
+const api = async (action, extra = {}) => {
+  const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: PW, action, ...extra }) });
+  return { s: r.status, j: await r.json().catch(() => ({})) };
+};
+const at = (iso, off, o) => new Intl.DateTimeFormat('ru-RU', { timeZone: 'UTC', hour12: false, ...o }).format(new Date(Date.parse(iso) + off * 60000));
+const evLabel = (e) => at(e.start_at, e.utc_offset_minutes, { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' }) + ', ' + at(e.start_at, e.utc_offset_minutes, { hour: '2-digit', minute: '2-digit' }) + ' ' + gmt(e.utc_offset_minutes);
+const shifted = (iso, off) => new Date(Date.parse(iso) + off * 60000).toISOString();
+const td = (text, cls) => { const c = document.createElement('td'); c.textContent = text; if (cls) c.className = cls; return c; };
+function state(e) {
+  const now = Date.now(), c = e.counts || { paid: 0, manual: 0, held: 0 }, taken = c.paid + c.manual + c.held;
+  if (e.status === 'cancelled') return ['cancelled', 'отменена'];
+  if (now >= Date.parse(e.end_at)) return ['past', 'прошла'];
+  if (now >= Date.parse(e.sales_close_at)) return ['closed', 'продажи закрыты'];
+  if (now < Date.parse(e.booking_opens_at)) return ['locked', 'запись с ' + at(e.booking_opens_at, e.utc_offset_minutes, { day: 'numeric', month: 'short' })];
+  if (taken >= e.capacity) return ['full', 'мест нет'];
+  return ['open', 'идёт запись'];
 }
-function rows(list){
-  $('#cnt').textContent='('+list.filter(p=>!p.access_revoked_at).length+')';
-  const tb=$('#rows'); tb.innerHTML='';
-  list.forEach(p=>{const tr=document.createElement('tr'); if(p.access_revoked_at) tr.className='rev';
-    const st=p.access_revoked_at?'доступ отозван':(stText[p.payment_status]||p.payment_status)+(p.emailed_at?'':' · письмо не ушло');
-    [p.email,st,new Date(p.created_at).toLocaleString('ru-RU')].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.appendChild(td);});
-    const td=document.createElement('td');
-    if(!p.access_revoked_at){
-      const r=document.createElement('button');r.className='s';r.textContent='Новая ссылка';r.onclick=async()=>{const x=await api('resend',{id:p.id});$('#pmsg').className='msg'+(x.j.ok&&x.j.mailed?'':' e');$('#pmsg').textContent=x.j.ok?(x.j.mailed?'Письмо отправлено. Ссылка: ':'Письмо не ушло, отправьте ссылку вручную: ')+x.j.link:'Ошибка';load();};
-      const v=document.createElement('button');v.className='s';v.textContent='Отозвать';v.onclick=async()=>{if(confirm('Отозвать доступ у '+p.email+'?')){await api('revoke',{id:p.id});load();}};
-      td.appendChild(r);td.appendChild(v);}
-    tr.appendChild(td);tb.appendChild(tr);});
+function msg(el, ok, text) { el.className = 'msg' + (ok ? '' : ' e'); el.textContent = text; }
+
+// ---------- вкладки ----------
+document.querySelectorAll('.tabs button').forEach((b) => b.onclick = () => {
+  document.querySelectorAll('.tabs button').forEach((x) => x.classList.toggle('on', x === b));
+  document.querySelectorAll('[data-pane]').forEach((p) => p.hidden = p.dataset.pane !== b.dataset.tab);
+});
+
+// ---------- обзор ----------
+async function load() {
+  const x = await api('overview');
+  if (x.s === 401) { $('#lmsg').textContent = 'Неверный пароль'; return false; }
+  if (!x.j.ok) { $('#lmsg').textContent = 'Ошибка сервера'; return false; }
+  DATA = x.j; $('#login').hidden = true; $('#app').hidden = false;
+  renderEvents(); renderProblems(); fillSettings(DATA.settings);
+  if (CUR) await openEvent(CUR.id); else { const nx = DATA.events.find((e) => Date.now() < Date.parse(e.end_at) && e.status !== 'cancelled'); if (nx) await openEvent(nx.id); }
+  return true;
 }
-async function load(){const x=await api('get');if(x.s===401){$('#lmsg').textContent='Неверный пароль';return false;}if(!x.j.ok){$('#lmsg').textContent='Ошибка сервера';return false;}
-  $('#login').hidden=true;$('#app').hidden=false;fill(x.j.event);rows(x.j.participants);return true;}
-$('#enter').onclick=async()=>{PW=$('#pw').value;$('#lmsg').textContent='';try{await load();}catch(e){$('#lmsg').textContent='Нет связи с сервером. Проверьте адрес Supabase в файле.';}};
-$('#pw').addEventListener('keydown',e=>{if(e.key==='Enter')$('#enter').click();});
-$('#save').onclick=async()=>{const x=await api('save',{title:$('#title').value,description:$('#desc').value,description_en:$('#desc_en').value,date:$('#date').value,time:$('#time').value,utc_offset_minutes:$('#off').value,duration_minutes:$('#dur').value,access_minutes:$('#acc').value,status:$('#status').value,meeting_url:$('#url').value,gumroad_product:$('#prod').value});
-  $('#smsg').className='msg'+(x.j.ok?'':' e');$('#smsg').textContent=x.j.ok?'Сохранено':'Не сохранено: проверьте дату, время и числа';};
-$('#issue').onclick=async()=>{const email=$('#iemail').value.trim();if(!email)return;const x=await api('issue',{email});
-  $('#imsg').className='msg'+(x.j.ok&&x.j.mailed?'':' e');
-  $('#imsg').textContent=x.j.ok?(x.j.mailed?'Письмо отправлено. Личная ссылка: ':'Письмо не ушло. Отправьте ссылку вручную: ')+x.j.link:'Ошибка: проверьте email';
-  if(x.j.ok){$('#iemail').value='';load();}};
+function renderEvents() {
+  const tb = $('#evrows'); tb.replaceChildren();
+  for (const e of DATA.events) {
+    const tr = document.createElement('tr'); tr.className = 'ev' + (CUR && CUR.id === e.id ? ' sel' : ''); tr.dataset.id = e.id;
+    const [k, t] = state(e), c = e.counts;
+    const chip = document.createElement('td'); const sp = document.createElement('span'); sp.className = 'chip ' + k; sp.textContent = t; chip.appendChild(sp);
+    tr.append(td(evLabel(e)), chip, td(c.paid + c.manual + ' / ' + e.capacity), td(String(c.manual || '')), td(c.held ? c.held + ' (30 мин)' : ''));
+    if (k === 'past' || k === 'cancelled') tr.classList.add('rev');
+    tr.onclick = () => openEvent(e.id);
+    tb.appendChild(tr);
+  }
+}
+const PNAMES = [
+  [/unassigned_fallback/, 'Оплата без выбора даты'], [/overbooked/, 'Мест больше лимита'], [/checkout_error/, 'Сбой перехода к оплате'],
+  [/check_manually/, 'Возврат: проверьте дату'], [/nothing_to_revoke/, 'Возврат: запись не найдена'], [/_no_match/, 'Возврат/чарджбэк: не наш товар или нет email'],
+  [/api_not_paid/, 'LavaTop: оплата не подтверждена'], [/payment_no_event/, 'Оплата: нет подходящей сессии'], [/error:/, 'Ошибка выдачи доступа'],
+];
+function renderProblems() {
+  const tb = $('#probrows'); tb.replaceChildren();
+  $('#pcount').textContent = DATA.problems.length ? '(' + DATA.problems.length + ')' : '';
+  if (!DATA.problems.length) { const tr = document.createElement('tr'); tr.append(td('Всё спокойно — проблем нет.', 'muted')); tb.appendChild(tr); return; }
+  for (const p of DATA.problems) {
+    const name = (PNAMES.find(([re]) => re.test(p.result)) || [0, p.result])[1];
+    const ev = DATA.events.find((e) => e.id === p.event_id);
+    const tr = document.createElement('tr'); tr.className = 'problem';
+    const what = td(name); what.title = p.result;
+    tr.append(td(new Date(p.at).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })), what, td(p.email || '—'), td(ev ? evLabel(ev) : '—'));
+    tb.appendChild(tr);
+  }
+}
+
+// ---------- одна сессия ----------
+async function openEvent(id) {
+  const x = await api('event', { id });
+  if (!x.j.ok) return;
+  CUR = x.j.event; PARTS = x.j.participants;
+  document.querySelectorAll('tr.ev').forEach((r) => r.classList.toggle('sel', r.dataset.id === id));
+  $('#evPane').hidden = false; $('#partPane').hidden = false;
+  $('#evTitle').textContent = 'Сессия: ' + evLabel(CUR);
+  fillEvent(CUR); rows(PARTS); msg($('#smsg'), true, '');
+}
+function fillEvent(ev) {
+  $('#title').value = ev.title; $('#desc').value = ev.description; $('#desc_en').value = ev.description_en;
+  const st = Date.parse(ev.start_at), s = shifted(ev.start_at, ev.utc_offset_minutes);
+  $('#date').value = s.slice(0, 10); $('#time').value = s.slice(11, 16); $('#off').value = String(ev.utc_offset_minutes);
+  $('#dur').value = Math.round((Date.parse(ev.end_at) - st) / 60000); $('#acc').value = Math.round((st - Date.parse(ev.access_opens_at)) / 60000);
+  $('#cap').value = ev.capacity; $('#close').value = Math.round((st - Date.parse(ev.sales_close_at)) / 60000);
+  $('#status').value = ev.status; $('#url').value = ev.meeting_url;
+  $('#opens').value = ev.booking_opens_at ? at(ev.booking_opens_at, ev.utc_offset_minutes, { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : '';
+  $('#cancelHint').hidden = ev.status !== 'cancelled'; $('#evBox').classList.toggle('warn', ev.status === 'cancelled');
+}
+$('#status').onchange = () => { $('#cancelHint').hidden = $('#status').value !== 'cancelled'; };
+const stText = { paid: 'оплачено', manual: 'вручную', refunded: 'возврат' };
+function rows(list) {
+  $('#cnt').textContent = '(' + list.filter((p) => !p.access_revoked_at).length + ' с доступом)';
+  const tb = $('#rows'); tb.replaceChildren();
+  if (!list.length) { const tr = document.createElement('tr'); tr.append(td('Пока никого.', 'muted')); tb.appendChild(tr); }
+  list.forEach((p) => {
+    const tr = document.createElement('tr'); if (p.access_revoked_at) tr.className = 'rev';
+    const st = p.access_revoked_at ? 'доступ отозван' : (stText[p.payment_status] || p.payment_status) + (p.emailed_at ? '' : ' · письмо не ушло');
+    tr.append(td(p.email), td(st), td(new Date(p.created_at).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })));
+    const c = document.createElement('td');
+    if (!p.access_revoked_at) {
+      const r = document.createElement('button'); r.className = 's'; r.textContent = 'Новая ссылка';
+      r.title = 'Старая ссылка перестанет работать; на почту уйдёт письмо с текущей датой сессии';
+      r.onclick = async () => { const x = await api('resend', { id: p.id }); msg($('#pmsg'), x.j.ok && x.j.mailed, x.j.ok ? (x.j.mailed ? 'Письмо отправлено. Ссылка: ' : 'Письмо не ушло, отправьте ссылку вручную: ') + x.j.link : 'Ошибка'); openEvent(CUR.id); };
+      const m = document.createElement('button'); m.className = 's'; m.textContent = 'Перенести';
+      m.onclick = () => moveParticipant(p);
+      const v = document.createElement('button'); v.className = 's'; v.textContent = 'Отозвать';
+      v.onclick = async () => { if (confirm('Отозвать доступ у ' + p.email + '?')) { await api('revoke', { id: p.id }); load(); } };
+      c.append(r, m, v);
+    }
+    tr.appendChild(c); tb.appendChild(tr);
+  });
+}
+async function moveParticipant(p) {
+  const options = DATA.events.filter((e) => e.id !== CUR.id && e.status !== 'cancelled' && Date.now() < Date.parse(e.end_at));
+  if (!options.length) { alert('Нет других будущих сессий.'); return; }
+  const list = options.map((e, i) => (i + 1) + ') ' + evLabel(e)).join('\n');
+  const n = parseInt(prompt('На какую сессию перенести ' + p.email + '? Введите номер:\n\n' + list) || '', 10);
+  const to = options[n - 1]; if (!to) return;
+  const x = await api('move', { id: p.id, event_id: to.id });
+  if (!x.j.ok) { msg($('#pmsg'), false, 'Не получилось перенести'); return; }
+  if (confirm('Перенесено на ' + evLabel(to) + '.\nОтправить участнику письмо с новой датой? (Старая ссылка перестанет работать, придёт новая.)')) {
+    const y = await api('resend', { id: p.id });
+    msg($('#pmsg'), y.j.ok && y.j.mailed, y.j.ok ? (y.j.mailed ? 'Перенесено, письмо с новой датой отправлено.' : 'Перенесено, но письмо не ушло. Ссылка: ' + y.j.link) : 'Перенесено, письмо не отправлено');
+  } else msg($('#pmsg'), true, 'Перенесено. Ссылка участника прежняя, на странице игры будет новая дата.');
+  await load(); openEvent(CUR.id);
+}
+$('#copyEmails').onclick = async () => {
+  const list = PARTS.filter((p) => !p.access_revoked_at).map((p) => p.email).join(', ');
+  try { await navigator.clipboard.writeText(list); msg($('#pmsg'), true, list ? 'Скопировано: ' + list : 'Участников нет'); } catch (e) { msg($('#pmsg'), true, list); }
+};
+function evPayload() {
+  return { title: $('#title').value, description: $('#desc').value, description_en: $('#desc_en').value, date: $('#date').value, time: $('#time').value,
+    utc_offset_minutes: $('#off').value, duration_minutes: $('#dur').value, access_minutes: $('#acc').value, capacity: $('#cap').value,
+    sales_close_minutes: $('#close').value, status: $('#status').value, meeting_url: $('#url').value };
+}
+const ERR = { bad_input: 'проверьте дату, время и числа', duplicate_time: 'на это время уже есть сессия', db: 'ошибка базы' };
+$('#save').onclick = async () => {
+  if (!CUR) {
+    const x = await api('create_event', evPayload());
+    if (x.j.ok) { CUR = { id: x.j.id }; await load(); }
+    msg($('#smsg'), x.j.ok, x.j.ok ? 'Сессия создана' : 'Не создано: ' + (ERR[x.j.error] || 'ошибка'));
+    return;
+  }
+  if ($('#status').value === 'cancelled' && CUR.status !== 'cancelled' && !confirm('Отменить сессию? Она пропадёт с сайта, участникам нужно будет написать самостоятельно.')) return;
+  const x = await api('save_event', { id: CUR.id, ...evPayload() });
+  if (x.j.ok) { await load(); }
+  msg($('#smsg'), x.j.ok, x.j.ok ? 'Сохранено' : 'Не сохранено: ' + (ERR[x.j.error] || 'ошибка'));
+};
+$('#newEv').onclick = () => {
+  CUR = null; PARTS = []; const s = DATA.settings || {};
+  document.querySelectorAll('tr.ev').forEach((r) => r.classList.remove('sel'));
+  $('#evPane').hidden = false; $('#partPane').hidden = true; $('#evTitle').textContent = 'Новая разовая сессия';
+  $('#title').value = s.title || 'Black Bar'; $('#desc').value = s.description || ''; $('#desc_en').value = s.description_en || '';
+  $('#date').value = ''; $('#time').value = (s.local_time || '19:00').slice(0, 5); $('#off').value = String(s.utc_offset_minutes ?? 120);
+  $('#dur').value = s.duration_minutes ?? 120; $('#acc').value = s.door_minutes ?? 15; $('#cap').value = s.capacity ?? 20; $('#close').value = s.sales_close_minutes ?? 60;
+  $('#status').value = 'scheduled'; $('#url').value = s.meeting_url || ''; $('#opens').value = 'сразу после создания';
+  $('#cancelHint').hidden = true; $('#evBox').classList.remove('warn'); msg($('#smsg'), true, ''); $('#date').focus();
+};
+$('#issue').onclick = async () => {
+  const email = $('#iemail').value.trim(); if (!email || !CUR) return;
+  const x = await api('issue', { email, event_id: CUR.id });
+  msg($('#imsg'), x.j.ok && x.j.mailed, x.j.ok ? (x.j.mailed ? 'Письмо отправлено. Личная ссылка: ' : 'Письмо не ушло. Отправьте ссылку вручную: ') + x.j.link : 'Ошибка: проверьте email');
+  if (x.j.ok) { $('#iemail').value = ''; await load(); }
+};
+
+// ---------- настройки ----------
+function fillSettings(s) {
+  if (!s) return;
+  $('#s_wd').value = String(s.weekday); $('#s_time').value = String(s.local_time).slice(0, 5); $('#s_off').value = String(s.utc_offset_minutes);
+  $('#s_dur').value = s.duration_minutes; $('#s_door').value = s.door_minutes; $('#s_cap').value = s.capacity; $('#s_close').value = s.sales_close_minutes; $('#s_day').value = s.booking_open_day;
+  $('#s_title').value = s.title; $('#s_desc').value = s.description; $('#s_desc_en').value = s.description_en; $('#s_url').value = s.meeting_url;
+}
+$('#s_save').onclick = async () => {
+  const apply = $('#s_apply').checked;
+  if (apply && !confirm('Заменить название, описания и ссылку Zoom во всех будущих сессиях?')) return;
+  const x = await api('save_settings', { weekday: $('#s_wd').value, local_time: $('#s_time').value, utc_offset_minutes: $('#s_off').value, duration_minutes: $('#s_dur').value,
+    door_minutes: $('#s_door').value, capacity: $('#s_cap').value, sales_close_minutes: $('#s_close').value, booking_open_day: $('#s_day').value,
+    title: $('#s_title').value, description: $('#s_desc').value, description_en: $('#s_desc_en').value, meeting_url: $('#s_url').value, apply_future: apply });
+  msg($('#s_msg'), x.j.ok, x.j.ok ? 'Сохранено' + (apply ? '. Обновлено будущих сессий: ' + x.j.applied : '') : 'Не сохранено: ' + (ERR[x.j.error] || 'ошибка'));
+  if (x.j.ok) { $('#s_apply').checked = false; await load(); }
+};
+
+$('#enter').onclick = async () => { PW = $('#pw').value; $('#lmsg').textContent = ''; try { await load(); } catch (e) { $('#lmsg').textContent = 'Нет связи с сервером.'; } };
+$('#pw').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('#enter').click(); });
 </script>
 </body></html>
