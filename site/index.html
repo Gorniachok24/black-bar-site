@@ -118,6 +118,35 @@
   .hp{position:absolute; left:-9999px;}
   .ok{text-align:center; padding:26px 0 10px;}
   .ok p{color:var(--cream-dim);}
+
+  /* выбор даты */
+  .pick-title{font:700 .8rem 'Cinzel'; letter-spacing:.14em; text-transform:uppercase; color:var(--gold); margin:34px 0 4px;}
+  .picker{max-width:560px; margin:0 auto 8px; text-align:left;}
+  .pick-msg{color:var(--cream-dim); text-align:center; margin:18px 0;}
+  .month{margin-top:20px;}
+  .month-h{display:flex; align-items:baseline; justify-content:space-between; gap:4px 12px; flex-wrap:wrap; font:700 .9rem 'Cinzel'; letter-spacing:.08em; color:var(--cream);
+    border-bottom:1px solid var(--line); padding-bottom:6px; margin-bottom:12px;}
+  .month-note{font:italic 500 1rem 'Cormorant Garamond'; letter-spacing:0; color:var(--cream-dim);}
+  .days{display:grid; grid-template-columns:repeat(auto-fill,minmax(104px,1fr)); gap:10px;}
+  .day{display:flex; flex-direction:column; align-items:center; gap:1px; min-height:98px; padding:12px 6px 10px; border:1px solid var(--line); border-radius:6px;
+    background:rgba(255,255,255,.03); color:var(--cream); font-family:inherit; cursor:pointer; transition:transform .15s,box-shadow .15s,border-color .15s;}
+  .day .d-w{font:700 .66rem 'Cinzel'; letter-spacing:.16em; text-transform:uppercase; color:var(--gold);}
+  .day .d-n{font:600 1.3rem/1.2 'Cormorant Garamond';}
+  .day .d-t{font-size:.92rem; color:var(--cream-dim);}
+  .day .d-s{font-size:.82rem; line-height:1.2; color:var(--gold-bright); min-height:1.2em;}
+  .day.open:hover,.day.open:focus-visible{border-color:var(--gold-bright); box-shadow:0 0 18px rgba(232,116,26,.35); transform:translateY(-2px); outline:none;}
+  .day.locked{opacity:.5; border-style:dashed; background:transparent;}
+  .day.locked .d-s{color:var(--cream-dim);}
+  .day.locked:focus-visible{outline:2px solid var(--galaxy);}
+  .day.soldout{opacity:.42; background:transparent; cursor:default;}
+  .day.soldout .d-n{text-decoration:line-through;}
+  .day.soldout .d-s{color:var(--cream-dim);}
+  .toast{position:fixed; left:50%; bottom:calc(24px + env(safe-area-inset-bottom,0px)); transform:translateX(-50%); z-index:60; width:max-content; max-width:calc(100% - 32px);
+    background:#1c1008; color:var(--cream); border:1px solid var(--gold); border-radius:6px; padding:12px 20px; box-shadow:0 8px 30px rgba(0,0,0,.6); font-size:1.05rem; text-align:center;}
+  .form-in .when{font:600 1.15rem 'Cormorant Garamond'; color:var(--gold-bright); margin:0;}
+  .form-in .when-lt{color:var(--cream-dim); font-size:.95rem; margin:2px 0 4px; min-height:1px;}
+  dialog .sub-note{text-align:center;}
+  @media (min-width:900px){ .picker{max-width:640px;} .days{grid-template-columns:repeat(auto-fill,minmax(118px,1fr));} }
   [hidden]{display:none!important;}
   /* ===== desktop / tablet ===== */
   @media (min-width:900px){
@@ -194,7 +223,7 @@
     <p class="hero-line" data-i="line"></p>
     <p class="tagline" data-i="tagline"></p>
     <div class="meta-row"><div data-i="m1"></div><div data-i="m2"></div><div data-i="m3"></div></div>
-    <div class="hero-cta"><span class="free" data-i="free"></span><div class="lt"></div><a class="btn" data-buy data-i="cta1" href="#"></a></div>
+    <div class="hero-cta"><span class="free" data-next></span><div class="lt" data-next-lt></div><a class="btn" data-i="cta1" href="#join"></a></div>
   </div>
 </div>
 
@@ -248,12 +277,38 @@
   <div class="wrap">
     <h2 data-i="ct"></h2>
     <p data-i="cp"></p>
-    <span class="free" data-i="free"></span><div class="lt"></div><br>
-    <a class="btn" data-buy data-i="cta2" href="#"></a>
+    <span class="free" data-next></span><div class="lt" data-next-lt></div>
+    <h3 class="pick-title" data-i="pt"></h3>
+    <div class="picker" id="picker" aria-live="polite"></div>
     <div class="sub-note" data-i="cn"></div>
   </div>
 </div>
 <footer data-i="foot"></footer>
+
+<dialog id="pay" aria-labelledby="payT">
+  <form class="form-in" id="payForm" novalidate>
+    <button type="button" class="x" data-close aria-label="Close">&times;</button>
+    <h2 id="payT" data-i="mt"></h2>
+    <p class="when" id="payWhen"></p>
+    <p class="when-lt" id="payLocal"></p>
+    <label class="f" for="payEmail" data-i="memail"></label>
+    <input type="email" id="payEmail" autocomplete="email" inputmode="email" required>
+    <label class="consent"><input type="checkbox" id="payOk"><span data-i="fconsent"></span></label>
+    <p class="err" id="payErr" role="alert"></p>
+    <button class="btn" type="submit" id="payBtn" data-i="mpay"></button>
+    <p class="sub-note" data-i="mnote"></p>
+  </form>
+</dialog>
+<dialog id="done" aria-labelledby="doneT">
+  <div class="form-in ok">
+    <button type="button" class="x" data-close aria-label="Close">&times;</button>
+    <h2 id="doneT" data-i="paid_t"></h2>
+    <p data-i="paid_p"></p>
+    <button type="button" class="btn" data-close data-i="dc"></button>
+  </div>
+</dialog>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
 
 
 
@@ -338,26 +393,193 @@ en:{
  days:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],
  times:['Morning 6–12','Day 12–17','Evening 17–22','Late 22–02']
 }};
-const PAYMENT_URL = 'https://app.lava.top/products/0a896d32-4ac5-4143-8b34-0baaf413378a'; // ссылка на товар в LavaTop
-const GAME = new Date('2026-12-04T19:00:00+02:00');
-let L='ru';
-const $=s=>document.querySelector(s);
-function localLine(){
-  if(-GAME.getTimezoneOffset()===120) return '';
-  return (L==='ru'?'В вашем времени: ':'Your time: ')+new Intl.DateTimeFormat(L==='ru'?'ru-RU':'en-GB',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit',timeZoneName:'short',hour12:false}).format(GAME);
+// Расписание и оплата: данные приходят из Supabase (функции sessions и checkout)
+const API = 'https://tyrlwrduhqbxhmiexokd.supabase.co/functions/v1';
+Object.assign(T.ru, {
+  pt:'Выберите вечер', loading:'Загружаем расписание…', next:'Ближайшая игра',
+  sched_err:'Расписание обновляется. Обновите страницу чуть позже.', none:'Новые даты скоро появятся.',
+  locked_note:'запись откроется', soldout:'мест нет',
+  seats1:'осталось {n} место', seats2:'осталось {n} места', seats5:'осталось {n} мест',
+  toast_locked:'Запись на {m} откроется {d}', your_time:'В вашем времени: ',
+  mt:'Место за столом', memail:'Email — на него придёт ссылка на игру', mpay:'Перейти к оплате', paying:'Готовим оплату…',
+  mnote:'Оплата 19,90 € через LavaTop. Место держится за вами 30 минут.',
+  e_soldout:'На эту дату места закончились. Выберите другую.', e_locked:'Запись на эту дату ещё не открыта.',
+  e_closed:'Запись на эту дату уже закрыта.', e_pay:'Не получилось перейти к оплате. Попробуйте ещё раз через минуту.',
+  e_many:'Слишком много попыток. Подождите минуту.',
+  paid_t:'Оплата принята!', paid_p:'Письмо со ссылкой на игру придёт на ваш email в течение нескольких минут. Если его нет, проверьте папку «Спам».',
+  pay_cancel:'Оплата не завершена. Место держится за вами 30 минут, можно попробовать снова.'
+});
+Object.assign(T.en, {
+  pt:'Choose your evening', loading:'Loading the schedule…', next:'Next game',
+  sched_err:'The schedule is being updated. Please refresh a little later.', none:'New dates are coming soon.',
+  locked_note:'booking opens', soldout:'sold out',
+  toast_locked:'{M} booking opens on {d}', your_time:'Your time: ',
+  mt:'Your seat at the table', memail:'Email — your game link will be sent here', mpay:'Continue to payment', paying:'Preparing payment…',
+  mnote:'€19.90 via LavaTop. Your seat is held for 30 minutes.',
+  e_soldout:'This date is sold out. Please choose another.', e_locked:'Booking for this date isn’t open yet.',
+  e_closed:'Booking for this date has closed.', e_pay:'Couldn’t start the payment. Please try again in a minute.',
+  e_many:'Too many attempts. Please wait a minute.',
+  paid_t:'Payment received!', paid_p:'Your game link will arrive by email within a few minutes. If you can’t find it, check your spam folder.',
+  pay_cancel:'Payment wasn’t completed. Your seat is held for 30 minutes, you can try again.'
+});
+
+let L = 'ru', SESS = null, SEL = null;
+const $ = (s) => document.querySelector(s);
+const loc = () => (L === 'ru' ? 'ru-RU' : 'en-GB');
+const cap = (x) => x.charAt(0).toUpperCase() + x.slice(1);
+// Дата и время в часовом поясе игры (GMT+2): сдвигаем момент и форматируем как UTC
+const fmtAt = (iso, off, o) => new Intl.DateTimeFormat(loc(), { timeZone: 'UTC', hour12: false, ...o }).format(new Date(Date.parse(iso) + off * 60000));
+const gmt = (off) => { const a = Math.abs(off); return 'GMT' + (off < 0 ? '-' : '+') + Math.floor(a / 60) + (a % 60 ? ':' + String(a % 60).padStart(2, '0') : ''); };
+const timeOf = (s) => fmtAt(s.start_at, s.utc_offset_minutes, { hour: '2-digit', minute: '2-digit' });
+const whenLine = (s) => fmtAt(s.start_at, s.utc_offset_minutes, { weekday: 'long', day: 'numeric', month: 'long' }) + ', ' + timeOf(s) + ' (' + gmt(s.utc_offset_minutes) + ')';
+const monthOf = (s) => fmtAt(s.start_at, s.utc_offset_minutes, { month: 'long' });
+const opensOf = (s) => fmtAt(s.booking_opens_at, s.utc_offset_minutes, { day: 'numeric', month: 'long' });
+function localOf(s) {
+  const d = new Date(s.start_at);
+  if (-d.getTimezoneOffset() === s.utc_offset_minutes) return '';
+  return T[L].your_time + new Intl.DateTimeFormat(loc(), { weekday: 'short', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', hour12: false, timeZoneName: 'short' }).format(d);
 }
-function setLang(l){
-  L=l; const t=T[l];
-  document.documentElement.lang=l; document.title=t.title;
-  document.querySelectorAll('[data-i]').forEach(e=>{const k=e.dataset.i; if(k==='cp') e.innerHTML=t[k]; else e.textContent=t[k];});
-  document.querySelectorAll('.lang button').forEach(b=>b.classList.toggle('on',b.dataset.l===l));
-  document.querySelectorAll('.lt').forEach(e=>e.textContent=localLine());
-  try{localStorage.setItem('bb_lang',l);}catch(e){}
+function seatsTxt(n) {
+  if (L === 'en') return n === 1 ? '1 seat left' : n + ' seats left';
+  const a = n % 10, b = n % 100;
+  const k = a === 1 && b !== 11 ? 'seats1' : a >= 2 && a <= 4 && (b < 12 || b > 14) ? 'seats2' : 'seats5';
+  return T.ru[k].replace('{n}', n);
 }
-document.querySelectorAll('.lang button').forEach(b=>b.onclick=()=>setLang(b.dataset.l));
-document.querySelectorAll('[data-buy]').forEach(a=>{a.href=PAYMENT_URL;a.target='_blank';a.rel='noopener';});
-let saved=null; try{saved=localStorage.getItem('bb_lang');}catch(e){}
-setLang(saved||((navigator.language||'').toLowerCase().startsWith('ru')?'ru':'en'));
+function lockedToast(s) {
+  const m = monthOf(s);
+  return T[L].toast_locked.replace('{m}', m).replace('{M}', cap(m)).replace('{d}', opensOf(s));
+}
+
+let toastTimer = 0;
+function toast(msg) {
+  const t = $('#toast'); t.textContent = msg; t.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => (t.hidden = true), 4500);
+}
+
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+
+function render() {
+  const t = T[L], box = $('#picker');
+  const nextEls = document.querySelectorAll('[data-next]'), ltEls = document.querySelectorAll('[data-next-lt]');
+  box.replaceChildren();
+  if (SESS === null || SESS === 'err') {
+    const msg = SESS === null ? t.loading : t.sched_err;
+    box.append(el('p', 'pick-msg', msg));
+    nextEls.forEach((e) => (e.textContent = SESS === null ? t.loading : t.sched_err));
+    ltEls.forEach((e) => (e.textContent = ''));
+    return;
+  }
+  const nx = SESS.find((s) => s.state === 'open');
+  nextEls.forEach((e) => (e.textContent = nx ? t.next + ': ' + whenLine(nx) : t.none));
+  ltEls.forEach((e) => (e.textContent = nx ? localOf(nx) : ''));
+  if (!SESS.length) { box.append(el('p', 'pick-msg', t.none)); return; }
+
+  const groups = [];
+  for (const s of SESS) {
+    const k = s.start_at.slice(0, 7) + '|' + monthOf(s);
+    let g = groups.find((x) => x.k === k);
+    if (!g) { g = { k, first: s, items: [] }; groups.push(g); }
+    g.items.push(s);
+  }
+  for (const g of groups) {
+    const sec = el('div', 'month'), h = el('div', 'month-h', cap(monthOf(g.first)));
+    if (g.items.every((s) => s.state === 'locked')) h.append(el('span', 'month-note', t.locked_note + ' ' + opensOf(g.first)));
+    const row = el('div', 'days');
+    for (const s of g.items) {
+      const off = s.utc_offset_minutes;
+      const b = el('button', 'day ' + s.state); b.type = 'button';
+      const sub = s.state === 'soldout' ? t.soldout : s.state === 'locked' ? '🔒' : s.seats_left <= 5 ? seatsTxt(s.seats_left) : '';
+      b.append(
+        el('span', 'd-w', fmtAt(s.start_at, off, { weekday: 'short' }).replace('.', '')),
+        el('span', 'd-n', fmtAt(s.start_at, off, { day: 'numeric', month: 'short' }).replace('.', '')),
+        el('span', 'd-t', timeOf(s) + ' ' + gmt(off)),
+        el('span', 'd-s', sub),
+      );
+      b.setAttribute('aria-label', whenLine(s) + (s.state === 'open' ? '' : '. ' + (s.state === 'locked' ? lockedToast(s) : t.soldout)));
+      if (s.state !== 'open') b.setAttribute('aria-disabled', 'true');
+      b.onclick = () => {
+        if (s.state === 'open') openPay(s);
+        else if (s.state === 'locked') toast(lockedToast(s));
+        else toast(t.e_soldout);
+      };
+      row.append(b);
+    }
+    sec.append(h, row); box.append(sec);
+  }
+}
+
+async function loadSessions() {
+  try {
+    const r = await fetch(API + '/sessions', { cache: 'no-store' });
+    const j = await r.json();
+    if (!j.ok || !Array.isArray(j.sessions)) throw new Error('bad');
+    SESS = j.sessions;
+  } catch (e) { SESS = 'err'; }
+  render();
+}
+
+// ---------- оплата ----------
+function fillPay() {
+  if (!SEL) return;
+  $('#payWhen').textContent = cap(whenLine(SEL));
+  $('#payLocal').textContent = localOf(SEL);
+}
+function openPay(s) {
+  SEL = s; fillPay();
+  $('#payErr').textContent = '';
+  const btn = $('#payBtn'); btn.disabled = false; btn.textContent = T[L].mpay;
+  try { const m = localStorage.getItem('bb_email'); if (m && !$('#payEmail').value) $('#payEmail').value = m; } catch (e) {}
+  $('#pay').showModal();
+  if (!$('#payEmail').value) $('#payEmail').focus();
+}
+$('#payForm').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const t = T[L], err = $('#payErr'), btn = $('#payBtn');
+  const email = $('#payEmail').value.trim();
+  err.textContent = '';
+  if (!email) { err.textContent = t.e_req; return; }
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(email)) { err.textContent = t.e_mail; return; }
+  if (!$('#payOk').checked) { err.textContent = t.e_ok; return; }
+  btn.disabled = true; btn.textContent = t.paying;
+  try {
+    const r = await fetch(API + '/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ event_id: SEL.id, email, lang: L, consent: true }) });
+    const j = await r.json().catch(() => ({}));
+    if (j.ok && j.url) {
+      try { localStorage.setItem('bb_email', email); } catch (e) {}
+      location.href = j.url;
+      return;
+    }
+    const map = { bad_email: 'e_mail', no_consent: 'e_ok', soldout: 'e_soldout', locked: 'e_locked', closed: 'e_closed', cancelled: 'e_closed', too_many: 'e_many' };
+    err.textContent = t[map[j.error] || 'e_pay'];
+    if (['soldout', 'locked', 'closed', 'cancelled'].includes(j.error)) loadSessions();
+  } catch (e) { err.textContent = t.e_net; }
+  btn.disabled = false; btn.textContent = t.mpay;
+});
+document.querySelectorAll('dialog').forEach((d) => {
+  d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('[data-close]')) d.close(); });
+});
+
+function setLang(l) {
+  L = l; const t = T[l];
+  document.documentElement.lang = l; document.title = t.title;
+  document.querySelectorAll('[data-i]').forEach((e) => { const k = e.dataset.i; if (k === 'cp') e.innerHTML = t[k]; else e.textContent = t[k]; });
+  document.querySelectorAll('.lang button').forEach((b) => b.classList.toggle('on', b.dataset.l === l));
+  render(); fillPay();
+  try { localStorage.setItem('bb_lang', l); } catch (e) {}
+}
+document.querySelectorAll('.lang button').forEach((b) => (b.onclick = () => setLang(b.dataset.l)));
+let saved = null; try { saved = localStorage.getItem('bb_lang'); } catch (e) {}
+setLang(saved || ((navigator.language || '').toLowerCase().startsWith('ru') ? 'ru' : 'en'));
+loadSessions();
+
+// Возврат со страницы оплаты LavaTop
+(() => {
+  const q = new URLSearchParams(location.search);
+  if (q.get('paid') === '1') $('#done').showModal();
+  else if (q.get('pay') === 'cancel' || q.get('pay') === 'failed') toast(T[L].pay_cancel);
+  if (q.has('paid') || q.has('pay')) history.replaceState(null, '', location.pathname + location.hash);
+})();
 </script>
 </body>
 </html>
