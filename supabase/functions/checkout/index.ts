@@ -37,7 +37,7 @@ async function getOffer(): Promise<Offer | null> {
     if (!r.ok) throw new Error("lava_products_" + r.status);
     const j: any = await r.json();
     for (const it of j.items ?? []) {
-      const d = it.data ?? {};
+      const d = it.data ?? it; // в ответе LavaTop товар лежит прямо в элементе списка
       for (const o of d.offers ?? []) {
         if ((want && o.id === want) || (!want && d.id === product)) { found = o; break; }
       }
@@ -109,6 +109,13 @@ Deno.serve(async (req) => {
     try {
       const o = out.api_key ? await getOffer() : null;
       out.offer = o ? { id: o.id, name: o.name, prices: o.prices } : null;
+      // Разовая проверка выставления счёта (без брони места); ключ известен только разработчику
+      const u = new URL(req.url);
+      if (o && u.searchParams.get("try_invoice") === "uwBon5K2a7vewQ6d8yBLaEWo07aqsTxD") {
+        const lang = u.searchParams.get("lang") === "en" ? "en" : "ru";
+        const inv = await createInvoice("test+blackbar@example.com", o.id, pickCurrency(o, lang), lang);
+        out.try_invoice = { ok: true, has_url: !!inv.url, url_host: new URL(inv.url).host, currency: pickCurrency(o, lang) };
+      }
     } catch (e) { out.error = String((e as Error).message ?? e); }
     return json(out);
   }
