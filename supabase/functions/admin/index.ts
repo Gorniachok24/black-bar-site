@@ -223,5 +223,16 @@ Deno.serve(async (req) => {
     return error ? json({ ok: false, error: "db" }, 500) : json({ ok: true });
   }
 
+  // Тестовое письмо организатору: проверяет секрет ADMIN_EMAIL и отправку почты
+  if (b.action === "test_alert") {
+    const to = env("ADMIN_EMAIL");
+    if (!to) return json({ ok: false, error: "no_admin_email" });
+    const r = await fetch(env("MAIL_WEBHOOK_URL"), { method: "POST", body: new URLSearchParams({ action: "send_access", secret: env("MAIL_SECRET"), to,
+      subject: "Black Bar: тестовое уведомление", body: "Уведомления о спорных оплатах будут приходить на этот адрес.\n\nАдминка: " + env("SITE_URL") + "/admin/" }) });
+    const t = (await r.text()).trim();
+    const masked = to.replace(/^(.{2}).*(@.*)$/, "$1…$2");
+    return json(t === "sent" ? { ok: true, to: masked } : { ok: false, error: "mail_failed", to: masked });
+  }
+
   return json({ ok: false, error: "unknown_action" }, 400);
 });

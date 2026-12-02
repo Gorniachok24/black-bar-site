@@ -133,6 +133,11 @@
       <p class="hint">Изменение дня, времени, мест и окна записи действует на сессии, которые создадутся дальше. Уже созданные сессии меняйте на вкладке «Сессии».</p>
       <button id="s_save">Сохранить настройки</button><div class="msg" id="s_msg"></div>
     </div>
+    <h2>Уведомления организатору</h2>
+    <div class="box">
+      <p class="hint" style="margin-top:0">Письма о спорных оплатах приходят на адрес из секрета ADMIN_EMAIL в Supabase.</p>
+      <button class="s" id="testAlert">Отправить тестовое уведомление</button><div class="msg" id="t_msg"></div>
+    </div>
   </section>
 </div>
 </div>
@@ -324,6 +329,10 @@ $('#s_save').onclick = async () => {
   if (x.j.ok) { $('#s_apply').checked = false; await load(); }
 };
 
+$('#testAlert').onclick = async () => {
+  const x = await api('test_alert');
+  msg($('#t_msg'), x.j.ok, x.j.ok ? 'Отправлено на ' + x.j.to + '. Проверьте почту (и «Спам»).' : x.j.error === 'no_admin_email' ? 'Адрес не задан: добавьте секрет ADMIN_EMAIL в Supabase.' : 'Письмо не ушло (' + (x.j.to || '') + '). Проверьте почтовые настройки.');
+};
 $('#enter').onclick = async () => { PW = $('#pw').value; $('#lmsg').textContent = ''; try { await load(); } catch (e) { $('#lmsg').textContent = 'Нет связи с сервером.'; } };
 $('#pw').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('#enter').click(); });
 </script>
