@@ -146,6 +146,7 @@ Deno.serve(async (req) => {
       end_at: new Date(startMs + dur * 60000).toISOString(), utc_offset_minutes: off,
       meeting_url: txt(b.meeting_url, 500).trim(), capacity: cap, sales_close_at: new Date(startMs - close * 60000).toISOString(),
       status: ["scheduled", "rescheduled", "cancelled"].includes(b.status) ? b.status : "scheduled",
+      booking_closed: b.booking_closed === true,
       updated_at: new Date().toISOString(),
     };
     if (b.action === "create_event") {
@@ -221,6 +222,20 @@ Deno.serve(async (req) => {
     if (!UUID.test(String(b.id)) || !UUID.test(String(b.event_id))) return json({ ok: false, error: "bad_id" }, 400);
     const { error } = await sb.from("participants").update({ event_id: b.event_id }).eq("id", b.id);
     return error ? json({ ok: false, error: "db" }, 500) : json({ ok: true });
+  }
+
+  // ---------- Все записи по всем сессиям (для общей таблицы и выгрузки) ----------
+  if (b.action === "registrations") {
+    const { data, error } = await sb.from("participants")
+      .select("id,email,payment_status,created_at,access_revoked_at,emailed_at,events!inner(id,start_at,utc_offset_minutes,status)")
+      .order("created_at", { ascending: false }).limit(5000);
+    if (error) return json({ ok: false, error: "db" }, 500);
+    const rows = (data ?? []).map((p: any) => ({
+      id: p.id, email: p.email, payment_status: p.payment_status, created_at: p.created_at,
+      revoked: !!p.access_revoked_at, emailed: !!p.emailed_at,
+      event_id: p.events.id, start_at: p.events.start_at, utc_offset_minutes: p.events.utc_offset_minutes, event_status: p.events.status,
+    }));
+    return json({ ok: true, rows });
   }
 
   // Тестовое письмо организатору: проверяет секрет ADMIN_EMAIL и отправку почты

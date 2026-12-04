@@ -26,7 +26,8 @@
   .box{border:1px solid var(--line);border-radius:8px;padding:16px;background:rgba(255,255,255,.02)}
   .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-top:16px}
   .tabs button{margin:0;background:none;color:var(--dim);border:1px solid var(--line)} .tabs button.on{color:#1a0f05;background:linear-gradient(180deg,#ffe6a8,#e8941f);border-color:transparent}
-  tr.ev{cursor:pointer} tr.ev:hover td{background:rgba(224,160,47,.07)} tr.ev.sel td{background:rgba(224,160,47,.14)}
+  tr.ev{cursor:pointer} tr.ev:hover td{background:rgba(224,160,47,.1)} tr.ev.sel td{background:rgba(224,160,47,.2)} tr.ev.sel td:first-child{box-shadow:inset 3px 0 0 var(--gold-bright)}
+  .open-link{color:var(--gold-bright);white-space:nowrap;font-size:.85rem}
   .chip{display:inline-block;font-size:.75rem;padding:1px 8px;border-radius:10px;border:1px solid var(--line);color:var(--dim);white-space:nowrap}
   .chip.open{color:var(--ok);border-color:rgba(155,227,168,.4)} .chip.cancelled,.chip.full{color:var(--bad);border-color:rgba(255,157,138,.4)} .chip.locked{opacity:.8}
   .hint{font-size:.85rem;color:var(--dim);margin:6px 0 0}
@@ -46,6 +47,7 @@
 <div id="app" hidden>
   <div class="tabs">
     <button data-tab="sessions" class="on">Сессии</button>
+    <button data-tab="regs">Все записи</button>
     <button data-tab="problems">Требует внимания <span id="pcount"></span></button>
     <button data-tab="settings">Настройки расписания</button>
   </div>
@@ -54,7 +56,7 @@
   <section data-pane="sessions">
     <h2>Сессии <small>ближайшие и за последние 2 недели · время по поясу игры</small></h2>
     <div class="box" style="overflow:auto">
-      <table><thead><tr><th>Дата</th><th>Статус</th><th>Оплачено / мест</th><th>Вручную</th><th>Бронь</th></tr></thead><tbody id="evrows"></tbody></table>
+      <table><thead><tr><th>Дата</th><th>Статус</th><th>Оплачено / мест</th><th>Вручную</th><th>Бронь</th><th></th></tr></thead><tbody id="evrows"></tbody></table>
       <button class="s" id="newEv">+ Добавить разовую сессию</button>
     </div>
 
@@ -79,6 +81,8 @@
           <div><label>Статус</label><select id="status"><option value="scheduled">Запланировано</option><option value="rescheduled">Перенесено</option><option value="cancelled">Отменено</option></select></div>
           <div><label>Запись открылась / откроется</label><input id="opens" disabled></div>
         </div>
+        <label style="display:flex;align-items:center;color:var(--cream);font-size:.95rem;margin-top:16px"><input type="checkbox" id="closed">Запись закрыта — на сайте «мест нет», оплатить нельзя</label>
+        <p class="hint">Снимите галочку, чтобы снова открыть запись. Уже записавшиеся остаются в игре.</p>
         <label>Ссылка на игровую комнату Zoom (участники видят её только после открытия входа)</label><input id="url" placeholder="https://…">
         <p class="hint" id="cancelHint" hidden>Отменённая сессия пропадает с сайта. Участникам письмо автоматически не уходит — их адреса ниже, напишите им о возврате или переносе.</p>
         <button id="save">Сохранить</button><div class="msg" id="smsg"></div>
@@ -97,6 +101,16 @@
           <button id="issue">Выдать и отправить письмо</button><div class="msg" id="imsg"></div>
         </div>
       </div>
+    </div>
+  </section>
+
+  <!-- ===== Все записи ===== -->
+  <section data-pane="regs" hidden>
+    <h2>Все записи <small id="regCount"></small></h2>
+    <div class="box" style="overflow:auto">
+      <label style="display:flex;align-items:center;color:var(--cream);font-size:.9rem;margin-top:0"><input type="checkbox" id="regFuture" checked>Только будущие игры</label>
+      <button class="s" id="regCsv">Скачать таблицу (Excel / Google Таблицы)</button>
+      <table><thead><tr><th>Игра</th><th>Email</th><th>Статус</th><th>Записан(а)</th></tr></thead><tbody id="regrows"></tbody></table>
     </div>
   </section>
 
@@ -160,6 +174,7 @@ const td = (text, cls) => { const c = document.createElement('td'); c.textConten
 function state(e) {
   const now = Date.now(), c = e.counts || { paid: 0, manual: 0, held: 0 }, taken = c.paid + c.manual + c.held;
   if (e.status === 'cancelled') return ['cancelled', 'отменена'];
+  if (e.booking_closed && now < Date.parse(e.end_at)) return ['full', 'запись закрыта'];
   if (now >= Date.parse(e.end_at)) return ['past', 'прошла'];
   if (now >= Date.parse(e.sales_close_at)) return ['closed', 'продажи закрыты'];
   if (now < Date.parse(e.booking_opens_at)) return ['locked', 'запись с ' + at(e.booking_opens_at, e.utc_offset_minutes, { day: 'numeric', month: 'short' })];
@@ -190,9 +205,9 @@ function renderEvents() {
     const tr = document.createElement('tr'); tr.className = 'ev' + (CUR && CUR.id === e.id ? ' sel' : ''); tr.dataset.id = e.id;
     const [k, t] = state(e), c = e.counts;
     const chip = document.createElement('td'); const sp = document.createElement('span'); sp.className = 'chip ' + k; sp.textContent = t; chip.appendChild(sp);
-    tr.append(td(evLabel(e)), chip, td(c.paid + c.manual + ' / ' + e.capacity), td(String(c.manual || '')), td(c.held ? c.held + ' (30 мин)' : ''));
+    tr.append(td(evLabel(e)), chip, td(c.paid + c.manual + ' / ' + e.capacity), td(String(c.manual || '')), td(c.held ? c.held + ' (30 мин)' : ''), td('Открыть ›', 'open-link'));
     if (k === 'past' || k === 'cancelled') tr.classList.add('rev');
-    tr.onclick = () => openEvent(e.id);
+    tr.onclick = () => openEvent(e.id, true);
     tb.appendChild(tr);
   }
 }
@@ -216,14 +231,16 @@ function renderProblems() {
 }
 
 // ---------- одна сессия ----------
-async function openEvent(id) {
+async function openEvent(id, scroll) {
+  document.querySelectorAll('tr.ev').forEach((r) => r.classList.toggle('sel', r.dataset.id === id));
   const x = await api('event', { id });
-  if (!x.j.ok) return;
+  if (!x.j.ok) { alert('Не удалось открыть сессию. Обновите страницу и попробуйте ещё раз.'); return; }
   CUR = x.j.event; PARTS = x.j.participants;
   document.querySelectorAll('tr.ev').forEach((r) => r.classList.toggle('sel', r.dataset.id === id));
   $('#evPane').hidden = false; $('#partPane').hidden = false;
   $('#evTitle').textContent = 'Сессия: ' + evLabel(CUR);
   fillEvent(CUR); rows(PARTS); msg($('#smsg'), true, '');
+  if (scroll) $('#evTitle').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 function fillEvent(ev) {
   $('#title').value = ev.title; $('#desc').value = ev.description; $('#desc_en').value = ev.description_en;
@@ -231,7 +248,7 @@ function fillEvent(ev) {
   $('#date').value = s.slice(0, 10); $('#time').value = s.slice(11, 16); $('#off').value = String(ev.utc_offset_minutes);
   $('#dur').value = Math.round((Date.parse(ev.end_at) - st) / 60000); $('#acc').value = Math.round((st - Date.parse(ev.access_opens_at)) / 60000);
   $('#cap').value = ev.capacity; $('#close').value = Math.round((st - Date.parse(ev.sales_close_at)) / 60000);
-  $('#status').value = ev.status; $('#url').value = ev.meeting_url;
+  $('#status').value = ev.status; $('#url').value = ev.meeting_url; $('#closed').checked = !!ev.booking_closed;
   $('#opens').value = ev.booking_opens_at ? at(ev.booking_opens_at, ev.utc_offset_minutes, { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : '';
   $('#cancelHint').hidden = ev.status !== 'cancelled'; $('#evBox').classList.toggle('warn', ev.status === 'cancelled');
 }
@@ -280,7 +297,7 @@ $('#copyEmails').onclick = async () => {
 function evPayload() {
   return { title: $('#title').value, description: $('#desc').value, description_en: $('#desc_en').value, date: $('#date').value, time: $('#time').value,
     utc_offset_minutes: $('#off').value, duration_minutes: $('#dur').value, access_minutes: $('#acc').value, capacity: $('#cap').value,
-    sales_close_minutes: $('#close').value, status: $('#status').value, meeting_url: $('#url').value };
+    sales_close_minutes: $('#close').value, status: $('#status').value, meeting_url: $('#url').value, booking_closed: $('#closed').checked };
 }
 const ERR = { bad_input: 'проверьте дату, время и числа', duplicate_time: 'на это время уже есть сессия', db: 'ошибка базы' };
 $('#save').onclick = async () => {
@@ -302,8 +319,9 @@ $('#newEv').onclick = () => {
   $('#title').value = s.title || 'Black Bar'; $('#desc').value = s.description || ''; $('#desc_en').value = s.description_en || '';
   $('#date').value = ''; $('#time').value = (s.local_time || '19:00').slice(0, 5); $('#off').value = String(s.utc_offset_minutes ?? 120);
   $('#dur').value = s.duration_minutes ?? 120; $('#acc').value = s.door_minutes ?? 15; $('#cap').value = s.capacity ?? 20; $('#close').value = s.sales_close_minutes ?? 60;
-  $('#status').value = 'scheduled'; $('#url').value = s.meeting_url || ''; $('#opens').value = 'сразу после создания';
-  $('#cancelHint').hidden = true; $('#evBox').classList.remove('warn'); msg($('#smsg'), true, ''); $('#date').focus();
+  $('#status').value = 'scheduled'; $('#url').value = s.meeting_url || ''; $('#closed').checked = false; $('#opens').value = 'сразу после создания';
+  $('#cancelHint').hidden = true; $('#evBox').classList.remove('warn'); msg($('#smsg'), true, '');
+  $('#evTitle').scrollIntoView({ behavior: 'smooth', block: 'start' }); $('#date').focus({ preventScroll: true });
 };
 $('#issue').onclick = async () => {
   const email = $('#iemail').value.trim(); if (!email || !CUR) return;
@@ -311,6 +329,43 @@ $('#issue').onclick = async () => {
   msg($('#imsg'), x.j.ok && x.j.mailed, x.j.ok ? (x.j.mailed ? 'Письмо отправлено. Личная ссылка: ' : 'Письмо не ушло. Отправьте ссылку вручную: ') + x.j.link : 'Ошибка: проверьте email');
   if (x.j.ok) { $('#iemail').value = ''; await load(); }
 };
+
+// ---------- все записи ----------
+let REGS = null;
+const regStatus = (r) => r.revoked ? (r.payment_status === 'refunded' ? 'возврат' : 'доступ отозван') : (stText[r.payment_status] || r.payment_status);
+const regList = () => (REGS || []).filter((r) => !$('#regFuture').checked || Date.parse(r.start_at) > Date.now() - 3 * 3600_000)
+  .sort((a, b) => Date.parse(a.start_at) - Date.parse(b.start_at) || Date.parse(a.created_at) - Date.parse(b.created_at));
+const gameLabel = (r) => evLabel(r) + (r.event_status === 'cancelled' ? ' (отменена)' : '');
+async function loadRegs() {
+  const x = await api('registrations');
+  REGS = x.j.ok ? x.j.rows : [];
+  renderRegs();
+}
+function renderRegs() {
+  const tb = $('#regrows'); tb.replaceChildren();
+  const list = regList();
+  $('#regCount').textContent = '(' + list.filter((r) => !r.revoked).length + ' с доступом, всего строк: ' + list.length + ')';
+  if (!list.length) { const tr = document.createElement('tr'); tr.append(td('Записей нет.', 'muted')); tb.appendChild(tr); return; }
+  let last = '';
+  for (const r of list) {
+    const tr = document.createElement('tr'); if (r.revoked) tr.className = 'rev';
+    const g = gameLabel(r);
+    tr.append(td(g === last ? '' : g), td(r.email), td(regStatus(r)), td(new Date(r.created_at).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })));
+    last = g; tb.appendChild(tr);
+  }
+}
+$('#regFuture').onchange = renderRegs;
+$('#regCsv').onclick = () => {
+  const q = (v) => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+  const head = ['Игра (время игры)', 'Email', 'Статус', 'Записан(а)', 'Письмо отправлено'];
+  const lines = [head.map(q).join(';')].concat(regList().map((r) => [gameLabel(r), r.email, regStatus(r),
+    new Date(r.created_at).toLocaleString('ru-RU'), r.emailed ? 'да' : 'нет'].map(q).join(';')));
+  const blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = 'blackbar-zapisi-' + new Date().toISOString().slice(0, 10) + '.csv'; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+};
+document.querySelector('[data-tab="regs"]').addEventListener('click', loadRegs);
 
 // ---------- настройки ----------
 function fillSettings(s) {
