@@ -99,6 +99,7 @@ async function createInvoice(email: string, offerId: string, currency: string, l
 
 function stateOf(ev: any, seats: number, now = Date.now()) {
   if (ev.status === "cancelled") return "cancelled";
+  if (ev.booking_closed) return "soldout"; // организатор закрыл запись вручную
   if (now >= Date.parse(ev.sales_close_at)) return "closed";
   if (now < Date.parse(ev.booking_opens_at)) return "locked";
   return seats <= 0 ? "soldout" : "open";
