@@ -21,7 +21,7 @@ Deno.serve(async (req) => {
   const { now, testing } = pickNow(url);
 
   const { data: events, error } = await sb.from("events")
-    .select("id,start_at,end_at,utc_offset_minutes,status,capacity,booking_opens_at,sales_close_at")
+    .select("id,start_at,end_at,utc_offset_minutes,status,capacity,booking_opens_at,sales_close_at,booking_closed")
     .neq("status", "cancelled").gt("sales_close_at", new Date(now).toISOString())
     .order("start_at", { ascending: true });
   if (error) return json({ ok: false, error: "db" }, 500, "no-store");
@@ -43,7 +43,8 @@ Deno.serve(async (req) => {
   const sessions = (events ?? []).flatMap((e) => {
     const opens = Date.parse(e.booking_opens_at);
     if (opens > now && opens !== nextLock) return [];
-    const seats = Math.max(0, e.capacity - (taken.get(e.id) ?? 0));
+    // booking_closed — организатор вручную закрыл запись: показываем как «мест нет»
+    const seats = e.booking_closed ? 0 : Math.max(0, e.capacity - (taken.get(e.id) ?? 0));
     const state = opens > now ? "locked" : seats <= 0 ? "soldout" : "open";
     return [{ id: e.id, start_at: e.start_at, end_at: e.end_at, utc_offset_minutes: e.utc_offset_minutes, state, seats_left: seats, booking_opens_at: e.booking_opens_at }];
   });
